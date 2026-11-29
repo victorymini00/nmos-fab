@@ -1,0 +1,80 @@
+{
+  "$comment": "하드 사례 예시. 형식은 docs/CONTRACTS.md 3장. INCIDENT-001(산화막 두께 이상) 엔진을 재사용한다.",
+  "version": 1,
+  "id": "case-001",
+  "title": "산화막이 두껍다는데, 정말 두꺼운가?",
+  "symptom": "Field 산화 후 계측에서 산화막 두께가 스펙 상한을 넘었다. Lot은 자동 HOLD 되었고, 납기까지 시간이 많지 않다.",
+  "baseIncident": "INCIDENT-001",
+  "trueCause": {
+    "id": "bias",
+    "label": "계측기 편향",
+    "detail": "두께 측정 장비가 실제보다 두껍게 읽고 있다. 웨이퍼의 실제 산화막은 정상이다."
+  },
+  "decoyCause": {
+    "id": "overrun",
+    "label": "산화로 과성장",
+    "detail": "산화로가 레시피보다 오래 가동돼 실제로 두껍게 자랐다는 가설."
+  },
+  "investigations": [
+    {
+      "id": "reference-check",
+      "label": "기준 시료 측정",
+      "minutes": 20,
+      "cost": 50,
+      "engineCheck": "reference",
+      "evidence": {
+        "id": "ref-reads-thick",
+        "text": "두께를 이미 알고 있는 기준 시료도 공칭값보다 두껍게 측정되었다."
+      }
+    },
+    {
+      "id": "furnace-log",
+      "label": "산화로 공정 로그 확인",
+      "minutes": 10,
+      "cost": 0,
+      "engineCheck": "log",
+      "evidence": {
+        "id": "log-normal",
+        "text": "산화로 로그상 온도·시간·분위기가 모두 레시피대로였다."
+      }
+    }
+  ],
+  "departments": [
+    {
+      "role": "MET",
+      "claim": "계측기는 정기 교정을 받았으니 측정값은 믿을 수 있다. 실제로 두껍게 자란 것이다.",
+      "hidden": {
+        "fact": "최근 교정 이후 기준 시료 점검을 한 번도 하지 않았다.",
+        "unlockBy": ["reference-check"]
+      },
+      "refutedBy": ["ref-reads-thick"],
+      "concedeLine": "기준 시료까지 두껍게 나왔다면 장비 쪽 편향을 인정하고 재교정하겠다는 방향."
+    },
+    {
+      "role": "PE",
+      "claim": "산화로가 레시피보다 길게 돈 것 같다. 설비 점검부터 해야 한다.",
+      "hidden": null,
+      "refutedBy": ["log-normal"],
+      "concedeLine": "로그가 정상이면 과성장 가설은 접고 계측 쪽을 함께 보자는 방향."
+    }
+  ],
+  "actions": [
+    {"id": "recalibrate-remeasure", "label": "계측 장비 교정 후 재측정", "fixes": "bias", "engineDisposition": "remeasure"},
+    {"id": "furnace-pm", "label": "산화로 점검(PM) 후 Lot 폐기", "fixes": "overrun", "engineDisposition": "scrap"},
+    {"id": "use-as-is", "label": "MRB 특채로 그대로 진행", "fixes": null, "engineDisposition": "use-as-is"}
+  ],
+  "prevention": [
+    {
+      "id": "ref-check-after-cal",
+      "label": "교정 직후와 매 교대마다 기준 시료 측정을 서명 조건에 넣는다",
+      "good": true,
+      "why": "계측기 편향은 기준 시료로만 잡을 수 있다. 측정값을 믿기 전에 장비가 맞는지부터 확인하는 절차가 된다."
+    },
+    {
+      "id": "shorten-oxidation",
+      "label": "다음 Lot부터 산화 시간을 줄여 두께를 맞춘다",
+      "good": false,
+      "why": "실제 두께는 정상이었으므로 시간을 줄이면 진짜로 얇은 산화막이 만들어진다. 원인 확인 없이 레시피를 바꾸는 대표적인 실수."
+    }
+  ]
+}
