@@ -23,9 +23,9 @@ export function addZoneDecals(scene,layout){
 export function addPhotoLighting(scene,zone,room){
   if(!zone)return null;
   const group=new THREE.Group(),[w,d]=zone.size,[x,z]=zone.position,glow=new THREE.MeshBasicMaterial({color:0xffd34d});
-  const wall=new THREE.Mesh(new THREE.BoxGeometry(w,room.wallHeight,.04),new THREE.MeshLambertMaterial({color:0xf3dc8f}));
-  wall.position.set(x,room.wallHeight/2,-room.depth/2+.15);group.add(wall);
-  const strip=new THREE.Mesh(new THREE.BoxGeometry(w-.4,.16,.06),glow);strip.position.set(x,room.wallHeight-.3,-room.depth/2+.2);group.add(strip);
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(w,.9,.04),new THREE.MeshLambertMaterial({color:0xf3dc8f}));
+  wall.position.set(x,.45,-room.depth/2+.15);group.add(wall);
+  const strip=new THREE.Mesh(new THREE.BoxGeometry(w-.4,.12,.06),glow);strip.position.set(x,.8,-room.depth/2+.2);group.add(strip);
   for(const dz of [-d/2+.9,-d/2+1.9]){const tube=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,w-1.2,8),glow);tube.rotation.z=Math.PI/2;tube.position.set(x,3,z+dz);group.add(tube);}
   const lamp=new THREE.PointLight(0xffd56a,22,12,2);lamp.position.set(x,4,z);group.add(lamp);
   scene.add(group);return {group,lamp};

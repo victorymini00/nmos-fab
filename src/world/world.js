@@ -6,8 +6,9 @@ import { createEquipment } from './equipment.js';
 import { createCharacter } from './character.js';
 import { boundsFor, distanceToBox, slide, isFree } from './collision.js';
 import { findPath } from './navigation.js';
+import { overviewFrustum } from './overviewCamera.js';
 
-export function createWorld(container, layout, {onNearby,onFrame,onMessage}) {
+export function createWorld(container, layout, {onNearby,onFrame,onMessage,onSelect}) {
   const scene=new THREE.Scene(); scene.background=new THREE.Color('#bdd2d6');
   // ?quality=low 이면 처음부터 단순화 모드로 시작합니다.
   let lowQuality=new URLSearchParams(location.search).get('quality')==='low';
@@ -23,8 +24,8 @@ export function createWorld(container, layout, {onNearby,onFrame,onMessage}) {
   const floor=mesh(new THREE.PlaneGeometry(width,depth),0xdce7e8,0,0,0);floor.rotation.x=-Math.PI/2;
   const grid=new THREE.GridHelper(Math.max(width,depth),Math.max(width,depth),0xa9c0c4,0xc3d4d6);grid.position.y=.006;scene.add(grid);
   // Rear walls full-height; front walls low to keep the fixed camera view readable.
-  mesh(new THREE.BoxGeometry(width,wallHeight,.25),0xe8eff0,0,wallHeight/2,-depth/2);
-  mesh(new THREE.BoxGeometry(.25,wallHeight,depth),0xd2e0e3,-width/2,wallHeight/2,0);
+  mesh(new THREE.BoxGeometry(width,.9,.25),0xe8eff0,0,.45,-depth/2);
+  mesh(new THREE.BoxGeometry(.25,.9,depth),0xd2e0e3,-width/2,.45,0);
   mesh(new THREE.BoxGeometry(width,.35,.25),0xa4bfc5,0,.175,depth/2);
   mesh(new THREE.BoxGeometry(.25,.35,depth),0xa4bfc5,width/2,.175,0);
   for(const zone of layout.zones){const p=mesh(new THREE.PlaneGeometry(...zone.size),zone.color,zone.position[0],.012,zone.position[1]);p.rotation.x=-Math.PI/2;}
@@ -44,20 +45,29 @@ export function createWorld(container, layout, {onNearby,onFrame,onMessage}) {
   const highlight=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x0fa797,transparent:true,opacity:.22,depthWrite:false}));highlight.rotation.x=-Math.PI/2;highlight.position.y=.03;highlight.visible=false;scene.add(highlight);
   const guidance=new THREE.Mesh(new THREE.RingGeometry(1,1.12,32),new THREE.MeshBasicMaterial({color:0x008d83,side:THREE.DoubleSide}));
   guidance.rotation.x=-Math.PI/2;guidance.position.y=.035;guidance.visible=false;scene.add(guidance);
-  let paused=false,path=[],nearby=null,last=performance.now(),disposed=false;
+  let paused=false,path=[],nearby=null,last=performance.now(),disposed=false,mode='engineer',transition=false;
+  let span=WORLD.cameraSpan;
+  const focus=new THREE.Vector3(layout.spawn[0],0,layout.spawn[1]);
   const keys=new Set(),ray=new THREE.Raycaster(),pointer=new THREE.Vector2();
-  const keydown=e=>{if(paused||e.target.matches('input,select,textarea'))return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);path=[];marker.visible=false;}};
+  const keydown=e=>{if(paused||mode==='overview'||transition||e.target.matches('input,select,textarea'))return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);path=[];marker.visible=false;}};
   const clear=()=>keys.clear();
   window.addEventListener('keydown',keydown);window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',clear);
   document.addEventListener('visibilitychange',clear);
   let down=null;
   renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};});
   renderer.domElement.addEventListener('pointerup',e=>{
-    if(paused||!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>12)return;
+    if(paused||transition||!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>12)return;
     down=null;const rect=renderer.domElement.getBoundingClientRect();
     pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);
     ray.setFromCamera(pointer,camera);
     const hits=ray.intersectObjects([floor,...equipmentRoots],true);
+    if(mode==='overview'){
+      const hit=hits[0];let object=hit?.object;
+      while(object&&!object.userData.id)object=object.parent;
+      if(object)onSelect?.(layout.equipment.find(e=>e.id===object.userData.id));
+      else onMessage('장비 또는 장비 이름을 선택해 상태를 확인하세요.');
+      return;
+    }
     if(!hits.length||hits[0].object!==floor){onMessage('장비가 없는 바닥을 클릭해 주세요.');return;}
     const p=hits[0].point;
     path=findPath(player.position,{x:p.x,z:p.z},layout.room,boxes,WORLD.playerHalfSize);
@@ -66,14 +76,15 @@ export function createWorld(container, layout, {onNearby,onFrame,onMessage}) {
   });
   // Raycast floor separately: zone decals/grid must not hide the walkable floor.
   floor.userData.walkable=true;
-  const resize=()=>{const w=container.clientWidth,h=container.clientHeight,span=WORLD.cameraSpan;
-    camera.left=-span*w/h/2;camera.right=span*w/h/2;camera.top=span/2;camera.bottom=-span/2;camera.updateProjectionMatrix();renderer.setSize(w,h);};
+  const project=()=>{const w=container.clientWidth,h=container.clientHeight;
+    camera.left=-span*w/h/2;camera.right=span*w/h/2;const offset=mode==='overview'?span*60/h:0;camera.top=span/2+offset;camera.bottom=-span/2+offset;camera.updateProjectionMatrix();};
+  const resize=()=>{project();renderer.setSize(container.clientWidth,container.clientHeight);};
   window.addEventListener('resize',resize);resize();
   if(lowQuality)simplify(null);
   function frame(now){if(disposed)return;const rawDt=(now-last)/1000,dt=Math.min(rawDt,WORLD.maxDelta);last=now;frameCount++;
     if(!paused&&!lowQuality&&perf.sample(rawDt))simplify('프레임 저하가 감지되어 그래픽을 단순화했습니다.');
     let dx=0,dz=0;
-    if(!paused){
+    if(!paused&&mode==='engineer'&&!transition){
       const horizontal=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
       const vertical=Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
       // Screen-relative movement under the fixed isometric camera.
@@ -84,25 +95,32 @@ export function createWorld(container, layout, {onNearby,onFrame,onMessage}) {
       if(!path.length)marker.visible=false;
     }
     const target=player.position;
-    camera.position.set(target.x+14,18,target.z+14);camera.lookAt(target.x,0,target.z);
+    const desired=mode==='overview'?new THREE.Vector3(0,0,0):target;
+    const desiredSpan=mode==='overview'?overviewFrustum(layout.room,container.clientWidth/container.clientHeight):WORLD.cameraSpan;
+    const blend=1-Math.exp(-dt*7);
+    focus.lerp(desired,blend);span+=(desiredSpan-span)*blend;
+    if(transition)transition=focus.distanceTo(desired)>.04||Math.abs(desiredSpan-span)>.04;
+    camera.position.set(focus.x+28,36,focus.z+28);camera.lookAt(focus.x,0,focus.z);project();
     let best=null,bestDist=WORLD.interactionRange;
     layout.equipment.forEach((e,i)=>{const distance=distanceToBox(target.x,target.z,boxes[i]);if(distance<bestDist){best=e;bestDist=distance;}});
     if(best?.id!==nearby?.id){nearby=best;onNearby(best);}
-    highlight.visible=!!best;
+    highlight.visible=!!best&&mode==='engineer';
     if(best){highlight.scale.set(best.size[0]+.55,best.size[2]+.55,1);highlight.position.set(best.position[0],.03,best.position[1]);}
     const t=now/1000;
     for(const root of equipmentRoots){const id=root.userData.id;if(pulses[id]>0)pulses[id]-=dt;updateSignalTower(root.userData.lamps,statuses[id]??'idle',t,pulses[id]??0);}
     arrows.update(t,target);
     // 패널이 열려 있으면 화면이 가려지므로 렌더링 빈도를 낮춥니다.
     if(!paused||frameCount%VISUALS.pausedRenderEvery===0)renderer.render(scene,camera);
-    onFrame({camera,player:target,nearby});requestAnimationFrame(frame);
+    onFrame({camera,player:target,nearby,mode,transition});requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
   return {
+    get mode(){return mode;},get transitioning(){return transition;},
+    setMode(value){if(value===mode)return;mode=value;keys.clear();path=[];marker.visible=false;transition=true;renderer.domElement.setAttribute('aria-label',mode==='overview'?'3D 팹 전체 보기. 장비 또는 장비 이름을 클릭해 조회합니다.':'3D 클린룸. WASD로 이동하고 E키로 장비를 엽니다.');},
     setGuidance(id){const e=layout.equipment.find(e=>e.id===id);guidance.visible=!!e;arrows.set(e??null);if(e)guidance.position.set(e.position[0],.035,e.position[1]+e.size[2]/2+.85);},
     setEquipmentStatus(map){for(const k of Object.keys(statuses))delete statuses[k];Object.assign(statuses,map);},
     pulse(id){pulses[id]=VISUALS.pulseSeconds;},
     get lowQuality(){return lowQuality;},
-    walkTo(id){if(paused)return;const e=layout.equipment.find(e=>e.id===id);if(!e)return;const target={x:e.position[0],z:e.position[1]+e.size[2]/2+.85};path=findPath(player.position,target,layout.room,boxes,WORLD.playerHalfSize);marker.visible=!!path.length;if(path.length)marker.position.set(target.x,.04,target.z);else onMessage('이 장비까지 이동 경로를 찾지 못했습니다.');},
+    walkTo(id){if(paused||mode!=='engineer')return;const e=layout.equipment.find(e=>e.id===id);if(!e)return;const target={x:e.position[0],z:e.position[1]+e.size[2]/2+.85};path=findPath(player.position,target,layout.room,boxes,WORLD.playerHalfSize);marker.visible=!!path.length;if(path.length)marker.position.set(target.x,.04,target.z);else onMessage('이 장비까지 이동 경로를 찾지 못했습니다.');},
     setPaused(value){paused=value;keys.clear();path=[];marker.visible=false;},getNearby:()=>nearby,reset(){player.position.set(...[layout.spawn[0],0,layout.spawn[1]]);path=[];keys.clear();},isFree:(x,z)=>isFree(x,z,layout.room,boxes,WORLD.playerHalfSize)};
 }

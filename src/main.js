@@ -18,18 +18,23 @@ import {electricalPanel,exportToolbar,reportTable} from './ui/electricalPanel.js
 import {bindReportExport} from './ui/reportExport.js';
 import {signedElectrical} from './systems/report.js';
 import {equipmentStatuses} from './systems/equipmentStatus.js';
+import {overviewPanel,overviewState,STATUS_TEXT} from './ui/worldOverview.js';
+import {machineIllustration,bindMachineIllustration} from './ui/machineIllustration.js';
 import {opsView,opsHud,bindOps,maintenanceSection,campaignStartSection} from './ui/opsPanel.js';
 import './ui/styles.css';
 
 const root=document.querySelector('#app');
 const persistence=createPersistence(()=>window.localStorage,flow);
-const loaded=persistence.load();let state=loaded.state,world,view=null,lab=loadLab(createLab);
+const loaded=persistence.load();let state=loaded.state,world,view=null,lab=loadLab(createLab),disposeMachine=()=>{};
 const ui=createUI(root,layout,{
-  onInteract:interact,onClose:()=>{view=null;world?.setPaused(false);},
+  onInteract:interact,onClose:()=>{disposeMachine();view=null;world?.setPaused(false);},onMode:toggleMode,onSelect:selectEquipment,
   onReset:()=>{world?.reset();ui.message('방진복 착용실 입구로 이동했습니다.');},
   onRunsheet:()=>open('runsheet'),onSection:()=>open('section'),onOps:()=>open('ops'),
-  onGuide:()=>{const id=nextEquipment(state,flow);if(id)world?.walkTo(id);}
+  onGuide:()=>{const id=nextEquipment(state,flow);if(id){setMode('engineer');world?.walkTo(id);}}
 });
+function setMode(mode){world?.setMode(mode);ui.mode(mode);ui.nearby(world?.getNearby());}
+function toggleMode(){if(ui.isOpen||world?.transitioning)return;setMode(world?.mode==='overview'?'engineer':'overview');}
+function selectEquipment(e){if(e&&world?.mode==='overview'&&!world.transitioning&&!ui.isOpen)open('overview',e);}
 function refresh(){
   const task=currentTask(state,flow),r=latestRecord(state,flow),next=nextEquipment(state,flow);
   const name=layout.equipment.find(e=>e.id===next)?.name;
@@ -40,16 +45,25 @@ function refresh(){
   ui.mission(task?`${task.stage.number}. ${task.stage.title}`:'NMOS 제작 · 테스트 완료',questText??opsText??text,['alarm','hold'].includes(inc?.phase)||(two&&inc?.phase==='action')?(two?'tester':'metrology'):next);
   ui.mini(crossSection(state,flow,true));world?.setGuidance(next);
   world?.setEquipmentStatus(equipmentStatuses(state,flow,layout.equipment.map(e=>e.id)));
+  const overview=overviewState(state,flow,layout);
+  ui.overview(`${overview.hold?'Lot HOLD · ':''}${task?`${task.stage.number}. ${task.stage.title}`:'전체 공정 완료'} · ${name?`다음 목적지: ${name}`:'최종 결과 확인'} · 장비 ${layout.equipment.length}대`,overview.statuses,STATUS_TEXT);
 }
 function open(type,equipment=null){
   world?.setPaused(true);view={type,equipment};renderView();
 }
-function renderView(){
+function renderView(effect=null){
+  disposeMachine();disposeMachine=()=>{};
   if(!view)return;
-  if(view.type==='equipment'){
+  ui.content.classList.toggle('machine-layout',view.type==='equipment');
+  if(view.type==='overview'){
+    ui.show(view.equipment.name,'FAB OVERVIEW / 장비 상태 조회');
+    ui.content.innerHTML=overviewPanel(view.equipment,state,flow,layout);
+    const id=view.equipment.id;
+    ui.content.querySelector('#overview-go').addEventListener('click',()=>{ui.close();setMode('engineer');world.walkTo(id);ui.message('목적지로 이동합니다. 도착 후 E키로 장비를 여세요.');});
+  }else if(view.type==='equipment'){
     const isElectrical=view.equipment.id==='tester'&&(currentTask(state,flow)?.operation.modelId==='electrical'||!!state.electrical);
-    ui.show(view.equipment.name,isElectrical?'ELECTRICAL TEST / NMOS-001':'EQUIPMENT INTERFACE',isElectrical);
-    ui.content.innerHTML=(isElectrical?electricalPanel(state,flow,layout):equipmentPanel(view.equipment,state,flow))+maintenanceSection(state,view.equipment.id);
+    ui.show(view.equipment.name,isElectrical?'ELECTRICAL TEST / NMOS-001':'EQUIPMENT INTERFACE',true);
+    ui.content.innerHTML=machineIllustration(view.equipment,state,flow,{operationId:effect?.visualOperationId})+'<div class="machine-controls">'+(isElectrical?electricalPanel(state,flow,layout):equipmentPanel(view.equipment,state,flow))+maintenanceSection(state,view.equipment.id)+'</div>';
     const act=action=>perform({...action,equipmentId:view.equipment.id});
     ui.content.querySelector('#run-electrical')?.addEventListener('click',()=>act({type:'execute'}));
     ui.content.querySelector('#clean')?.addEventListener('click',()=>act({type:'execute'}));
@@ -67,6 +81,7 @@ function renderView(){
     ui.content.querySelector('#restart-photo')?.addEventListener('click',()=>act({type:'restart-photo'}));
     ui.content.querySelector('#sign-form')?.addEventListener('submit',event=>{event.preventDefault();const data=new FormData(event.currentTarget);act({type:'sign',name:data.get('signature'),acknowledgeDefects:data.get('acknowledge')==='on'});});
     bindReportExport(ui.content,state,flow,layout);
+    disposeMachine=bindMachineIllustration(ui.content,view.equipment,state,flow,{action:effect});
   }else if(view.type==='ops'){
     ui.show('운영 패널',`OPERATIONS / ${state.campaign?state.campaign.orderId:'자유 실습'}`,true);
     ui.content.innerHTML=opsView(state,flow,Date.now());
@@ -94,9 +109,10 @@ function renderView(){
 function perform(action){
   try{
     // UI cannot apply a process remotely, including after the current task changes.
-    if(world?.getNearby()?.id!==action.equipmentId)throw new Error('해당 장비 근처에서만 실행할 수 있습니다.');
+    if(world?.mode!=='engineer'||world?.getNearby()?.id!==action.equipmentId)throw new Error('엔지니어 시점에서 해당 장비 근처에 있어야 실행할 수 있습니다.');
+    const visualOperationId=currentTask(state,flow)?.operation.id;
     const at=new Date().toISOString();state=applyAction(state,flow,action,at);
-    ui.saved(persistence.record(action,at));if(action.type==='execute')world?.pulse(action.equipmentId);logExperiment();refresh();renderView();
+    ui.saved(persistence.record(action,at));if(action.type==='execute')world?.pulse(action.equipmentId);logExperiment();refresh();renderView({...action,visualOperationId});
   }catch(error){const el=ui.content.querySelector('#action-error');if(el)el.textContent=error.message;else ui.message(error.message);}
 }
 // 장비 근처가 아니어도 되는 동작(퀘스트 시작·HOLD·판정)
@@ -115,12 +131,12 @@ function newCampaignLot(orderId){
   ui.message(`주문 ${orderId}를 접수했어요. 기한·예산은 운영 패널(O)에서 확인하세요.`);
 }
 function logExperiment(){if(state.campaign)return;const row=experimentRow(state);if(row&&(state.incident.id!=='INCIDENT-002'||state.incident.phase==='closed'))appendExperimentLog(row);}
-function interact(){if(ui.isOpen)return;const e=world?.getNearby();if(e)open('equipment',e);}
+function interact(){if(ui.isOpen||world?.mode!=='engineer'||world.transitioning)return;const e=world?.getNearby();if(e)open('equipment',e);}
 try{
-  world=createWorld(ui.container,layout,{onNearby:e=>ui.nearby(e),onFrame:s=>ui.update(s),onMessage:t=>ui.message(t)});
+  world=createWorld(ui.container,layout,{onNearby:e=>ui.nearby(e),onFrame:s=>ui.update(s),onMessage:t=>ui.message(t),onSelect:selectEquipment});
   refresh();ui.saved(persistence.save());if(loaded.notice)ui.message(loaded.notice);
   window.addEventListener('keydown',e=>{
     if(e.repeat||e.target.matches('input,select,textarea')||ui.isOpen)return;
-    if(e.code==='KeyE')interact();if(e.code==='KeyR')open('runsheet');if(e.code==='KeyC')open('section');if(e.code==='KeyL')open('lab');if(e.code==='KeyO')open('ops');
+    if(e.code==='KeyV')toggleMode();if(e.code==='KeyE')interact();if(e.code==='KeyR')open('runsheet');if(e.code==='KeyC')open('section');if(e.code==='KeyL')open('lab');if(e.code==='KeyO')open('ops');
   });
 }catch(error){console.error(error);const el=document.createElement('div');el.className='fatal';el.textContent='3D 화면을 시작하지 못했습니다. WebGL 2 지원과 브라우저 하드웨어 가속을 확인해 주세요.';root.append(el);}

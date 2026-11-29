@@ -29,3 +29,60 @@
 .ops-evals{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}.ops-eval{border:1px solid #dbe7e8;border-radius:10px;padding:10px 12px;font-size:13px}.ops-eval span{font-size:12px;color:#5b6d72}.ops-eval strong{display:block;font-size:16px;margin:4px 0}.ops-eval p{margin:3px 0}.ops-eval.good{background:#f2fbf7;border-color:#a9d9c9}.ops-eval.bad{background:#fff5f2;border-color:#e7b4a8}.ops-eval.mid{background:#fffaea;border-color:#e3cf8a}
 .lv-bad{color:#a23a22}.lv-warn{color:#7a5a00}.lv-ok{color:#0f6d5f}
 .ops-eval .mini-list,.ops-uncertain{list-style:none;padding-left:0}.ops-close .tool-actions button{flex:1}
+
+/* Fixed-angle operations overview; panels remain ordinary HTML. */
+#view-mode[aria-pressed=true]{background:#173f4b;color:#fff}
+#overview-banner{position:fixed;top:104px;left:28px;right:28px;z-index:10;background:#f7fbfaf0;border:1px solid #fff;border-radius:12px;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:20px;box-shadow:0 8px 35px #163e4610}
+#overview-banner[hidden]{display:none}#overview-banner strong{display:block;font-size:18px;margin-top:5px}#overview-banner p{font-size:14px;margin:6px 0 0;color:#42636d}
+.overview-mode .mission,.overview-mode .wafer-preview{display:none}
+.equipment-label{min-height:0;font-weight:600;line-height:1.3}.label-status{display:none}
+.overview-mode .equipment-label{pointer-events:auto;cursor:pointer;padding:7px 10px;font-size:14px;border:1px solid #b7cccf}
+.overview-mode .equipment-label:hover{background:#fff;box-shadow:0 3px 18px #123f4830}
+.overview-mode .label-status{display:block;font-size:12px;font-weight:500;margin-top:4px;color:#45656e}
+.overview-mode .equipment-label[data-status=fault]{border-color:#c36650;background:#fff0e9}
+.overview-mode .equipment-label[data-status=running]{border-color:#ba9439;background:#fff7d9}
+.overview-status{display:inline-block;padding:9px 14px;border-radius:8px;background:#e2eeed;font-size:16px;font-weight:700}.overview-status.fault{background:#f5dfd7}.overview-status.running{background:#fff0bf}
+.overview-device{display:flex;justify-content:space-between;align-items:center;gap:14px}.overview-device p{font-size:14px;color:#557580}
+@media(max-width:1100px){.topbar{padding:16px}.topbar .brand-icon,.topbar .stage-tag{display:none}.topbar nav{gap:6px}.topbar button{padding:8px 10px}#overview-banner{left:16px;right:16px;top:88px}.bottom{left:16px;right:16px}.controls{gap:10px}}
+
+#overview-banner{padding:9px 18px}#overview-banner strong{font-size:16px;margin-top:3px}#overview-banner p{margin-top:3px}.overview-mode .equipment-label{padding:5px 7px}.overview-mode .equipment-label span{display:none}
+
+#ops-hud[hidden]{display:none}
+
+/* Photographic game artwork with independently animated equipment layers. */
+.machine-scene{border-radius:12px;overflow:hidden;background:#18333d;color:#eef4f5;border:1px solid #52727b;--spin-duration:1s;--heat:.6;--beam:.6;--power:.3;--stage-duration:2s}
+.machine-layout{display:grid;grid-template-columns:1.65fr 1fr;gap:22px;align-items:start}
+dialog.wide:has(.machine-layout){width:1600px;max-width:calc(100vw - 32px);padding:20px 24px}
+.machine-layout>.machine-scene{margin:0;position:sticky;top:0}
+.machine-controls{max-height:calc(100vh - 210px);overflow:auto;padding:0 12px 15px 0;scrollbar-gutter:stable}
+.machine-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:#203d47}
+.machine-caption span{font-size:10px;letter-spacing:1.6px;color:#a8c3cb}.machine-caption h3{margin:5px 0 0;font-size:18px!important;color:#f3f8f9}.machine-caption small{font-size:14px;color:#bfd3d9;font-weight:400}
+.machine-phase{font-size:12px;padding:7px 10px;border:1px solid #648e97;border-radius:5px;max-width:210px;color:#d3ede7;font-weight:500}
+.realistic-stage{position:relative;width:100%;height:clamp(265px,43vh,530px);overflow:hidden;background:#3e5259}
+.machine-viewport .realistic-art{display:block;width:100%;height:100%;max-height:none}
+.machine-readouts{display:flex;gap:14px;flex-wrap:wrap;padding:9px 15px;background:#16313a;border-top:1px solid #55757d;min-height:53px}
+.machine-readouts>span{font-size:11px;color:#adcad2;border-right:1px solid #45646e;padding-right:14px}.machine-readouts strong{display:block;font-size:14px;color:#f0f7f8;margin-top:4px;font-weight:600}
+.machine-footer{display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:9px 14px;background:#e8eff0;color:#45616b}.machine-footer .machine-note{font-size:11px;line-height:1.5;margin:0}.machine-footer>div{display:flex;gap:8px}.machine-footer button{font-size:12px;min-height:33px;padding:7px 10px;background:#d3e3e6}
+.machine-controls .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.machine-controls .test-metrics{grid-template-columns:1fr}.machine-controls .test-summary{grid-template-columns:100px 1fr;gap:12px}.machine-controls .grade-card{padding:12px}.machine-controls .metrology-grid{grid-template-columns:1fr}.machine-controls .metric-row{grid-template-columns:1fr}
+.real-process,.real-transfer,.real-touch,.real-lamp{opacity:0;pointer-events:none}.real-heat,.real-liquid,.real-mask,.real-optic,.real-probe,.real-stage-slide,.real-glow,.real-rotor{display:none}
+.real-rotor{transform-box:view-box;animation:real-spin var(--spin-duration) linear infinite;animation-play-state:paused}.real-liquid{animation:real-flow .6s linear infinite;animation-play-state:paused}.real-optic,.real-probe{animation:real-inspect 1.8s ease-in-out infinite alternate;animation-play-state:paused}.real-stage-slide{animation:real-stage var(--stage-duration) ease-in-out infinite alternate;animation-play-state:paused}.real-heat{animation:real-heat 2s ease-in-out infinite alternate;animation-play-state:paused}.real-glow{animation:real-glow 1.2s ease-in-out infinite alternate;animation-play-state:paused}.real-transfer{animation:real-load 1.2s ease-in-out both;animation-play-state:paused}.real-touch{animation:real-touch 1.3s ease-out infinite;animation-play-state:paused;transform-origin:609px 503px}.real-lamp{animation:real-lamp 1s ease-in-out infinite alternate;animation-play-state:paused}
+.machine-scene[data-sequence=process] .real-process{opacity:1}
+.machine-scene[data-sequence=load] .real-transfer,.machine-scene[data-sequence=unload] .real-transfer{opacity:1;animation-play-state:running}
+.machine-scene[data-sequence=unload] .real-transfer{animation-name:real-unload;animation-duration:1.6s}
+.machine-scene:not([data-motion=idle]) .real-touch,.machine-scene:not([data-motion=idle]) .real-lamp{opacity:.6;animation-play-state:running}
+.machine-scene[data-sequence=process] .real-liquid,.machine-scene[data-sequence=process] .real-optic,.machine-scene[data-sequence=process] .real-probe,.machine-scene[data-sequence=process] .real-stage-slide,.machine-scene[data-sequence=process] .real-heat,.machine-scene[data-sequence=process] .real-glow{animation-play-state:running}
+.machine-scene[data-model=spin] .real-rotor,.machine-scene[data-model=deposit][data-rotate=true] .real-rotor{display:block}
+.machine-scene[data-sequence=process][data-rotate=true] .real-rotor{animation-play-state:running}
+.machine-scene[data-model=spin] .real-liquid,.machine-scene[data-model=develop] .real-liquid,.machine-scene[data-model=hmds] .real-liquid{display:block}
+.machine-scene[data-skipped=true] .real-liquid{display:none}
+.machine-scene[data-model=exposure] .real-mask,.machine-scene[data-model=exposure] .real-glow{display:block}
+.machine-scene[data-equipment=metrology] .real-optic,.machine-scene[data-equipment=tester] .real-probe{display:block}
+.machine-scene[data-equipment=implanter] .real-stage-slide,.machine-scene[data-equipment=deposition] .real-stage-slide{display:block}
+.machine-scene[data-equipment=deposition] .real-glow{display:block;fill:#b3a2c7;opacity:var(--power)}
+.machine-scene[data-equipment=furnace] .real-active-wafer{display:none}.machine-scene[data-equipment=furnace] .real-heat{display:block}
+.machine-scene.motion-paused *{animation-play-state:paused!important}
+.real-mask{transform-box:fill-box;transform-origin:center}.real-optic{opacity:.5}.real-probe{transform-box:fill-box;transform-origin:center}
+@keyframes real-spin{to{transform:rotate(360deg)}}@keyframes real-flow{to{stroke-dashoffset:-52}}@keyframes real-stage{to{transform:translateX(65px)}}@keyframes real-inspect{to{transform:translate(8px,7px)}}@keyframes real-heat{from{opacity:.03}to{opacity:calc(var(--heat)*.18)}}@keyframes real-glow{from{opacity:.015}to{opacity:.1}}@keyframes real-load{0%{transform:translate(-100px,40px);opacity:0}30%{opacity:1}100%{transform:translate(0,-30px);opacity:.8}}@keyframes real-unload{0%{transform:translate(0,-30px);opacity:.8}80%{opacity:1}100%{transform:translate(-100px,40px);opacity:0}}@keyframes real-touch{0%{transform:scale(.7);opacity:.4}100%{transform:scale(1.4);opacity:0}}@keyframes real-lamp{to{opacity:.13}}
+@media(prefers-reduced-motion:reduce){.machine-scene *{animation:none!important;transition:none!important}}
+
+.real-active-wafer{opacity:.12}
