@@ -14,8 +14,8 @@
   padding: 8px 4px;
   font-size: 12px;
   text-align: center;
-  color: #5e7c83;
-  background: #edf3f2;
+  color: #686d79;
+  background: #efeff1;
   border-radius: 8px;
 }
 .tour-groups li span {
@@ -25,14 +25,14 @@
   height: 22px;
   font-weight: 700;
   border-radius: 50%;
-  background: #d5e3e2;
+  background: #d9dbdf;
 }
-.tour-groups li.done { color: #1d5f58; background: #dcefe9; }
-.tour-groups li.done span { background: #3b9c90; color: #fff; }
-.tour-groups li.now { color: #102d37; background: #fff; box-shadow: inset 0 0 0 2px #3b9c90; font-weight: 600; }
-.tour-groups li.now span { background: #102d37; color: #fff; }
+.tour-groups li.done { color: #383c44; background: #dfe0ec; }
+.tour-groups li.done span { background: #4b4fb8; color: #fff; }
+.tour-groups li.now { color: #22252b; background: #fff; box-shadow: inset 0 0 0 2px #4b4fb8; font-weight: 600; }
+.tour-groups li.now span { background: #22252b; color: #fff; }
 
-.tour .tour-progress { margin: 0; font-size: 13px; color: #2c7f75; font-weight: 600; }
+.tour .tour-progress { margin: 0; font-size: 13px; color: #2f337c; font-weight: 600; }
 .tour h3 { margin: 6px 0 12px; font-size: 22px; }
 .tour-explain { margin: 0 0 16px; padding-left: 20px; line-height: 1.7; }
 .tour .target-box ul { margin: 8px 0; padding-left: 18px; font-size: 14px; line-height: 1.6; }
@@ -46,12 +46,12 @@
 .tour-compare figure {
   margin: 0;
   padding: 12px;
-  background: #f4f8f7;
-  border: 1px solid #d3e2e0;
+  background: #f5f6f7;
+  border: 1px solid #d7d9de;
   border-radius: 10px;
 }
-.tour-compare figcaption { margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #3e616b; }
-.tour-results { margin: 8px 0 14px; padding-left: 18px; font-size: 13px; line-height: 1.6; color: #3e616b; }
+.tour-compare figcaption { margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #4a505f; }
+.tour-results { margin: 8px 0 14px; padding-left: 18px; font-size: 13px; line-height: 1.6; color: #4a505f; }
 
 .tour-try {
   margin: 14px 0;
@@ -69,18 +69,18 @@
   padding: 12px 14px;
   text-align: left;
   font: inherit;
-  color: #102d37;
-  background: #f4f8f7;
-  border: 1px solid #cfe0de;
+  color: #22252b;
+  background: #f5f6f7;
+  border: 1px solid #d4d6db;
   border-radius: 8px;
   cursor: pointer;
 }
-.tour-option:hover:not([disabled]) { border-color: #3b9c90; }
+.tour-option:hover:not([disabled]) { border-color: #4b4fb8; }
 .tour-option[disabled] { cursor: default; }
-.tour-option.correct { background: #dcefe9; border-color: #3b9c90; font-weight: 600; }
+.tour-option.correct { background: #dfe0ec; border-color: #4b4fb8; font-weight: 600; }
 .tour-option.wrong { background: #f8e3de; border-color: #c8553d; }
 .tour-why { margin: 10px 0 16px; padding: 12px 14px; border-radius: 8px; }
-.tour-why.correct { background: #e7f4f0; }
+.tour-why.correct { background: #e9eaf2; }
 .tour-why.wrong { background: #fbeeea; }
 .tour-why p { margin: 6px 0 0; }
 .tour-summary { padding-left: 18px; line-height: 1.7; }
@@ -88,5 +88,5 @@
 /* 비교 화면에서는 단면마다 반복되는 범례·주의 문구를 숨기고 아래에 한 번만 보여 줍니다 */
 .tour-compare figure .target-box,
 .tour-compare figure > .muted { display: none; }
-.tour-legend { margin: -4px 0 12px; font-size: 12px; color: #5e7c83; }
-.tour-option[disabled] { color: #102d37; opacity: 1; }
+.tour-legend { margin: -4px 0 12px; font-size: 12px; color: #686d79; }
+.tour-option[disabled] { color: #22252b; opacity: 1; }

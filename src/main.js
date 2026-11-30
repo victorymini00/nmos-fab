@@ -24,6 +24,7 @@ import {opsView,opsHud,bindOps,maintenanceSection,campaignStartSection} from './
 import {mountStartScreen,mountModeBadge} from './ui/startScreen.js';
 import {rulesFor} from './systems/difficulty.js';
 import {rollbackSection,bindRollback} from './ui/rollbackPanel.js';
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './ui/styles.css';
 import './ui/startScreen.css';
 import './ui/tourPanel.css';

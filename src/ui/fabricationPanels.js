@@ -20,7 +20,7 @@ export function fabricationDetails(r){
   if(r.kind==='anneal'){
     const maxDepth=r.profile.at(-1).depthNm,top=Math.max(20,Math.ceil(Math.log10(r.peakCm3))),bottom=15;
     const points=r.profile.map(p=>`${30+p.depthNm/maxDepth*500},${165-Math.max(0,Math.log10(Math.max(1,p.concentrationCm3))-bottom)/(top-bottom)*130}`).join(' ');
-    return `<section class="implant-profile"><h3>활성 도펀트 가우시안 분포</h3><svg viewBox="0 0 560 200" role="img" aria-label="깊이 nm에 따른 활성 인 농도 로그 그래프"><path d="M30 20V165H535" fill="none" stroke="#829da6"/><polyline points="${points}" fill="none" stroke="#117d78" stroke-width="3"/><text x="30" y="190">0 nm</text><text x="450" y="190">${n(maxDepth)} nm</text><text x="35" y="24">log₁₀ N [cm⁻³] · ${bottom}~${top}</text></svg><p class="muted">가우시안·확산·고정 이동도 근사. 채널링, 농도 의존 이동도, 활성화 포화와 실제 SIMS/면저항 계측 오차는 검증 필요입니다.</p></section>`;
+    return `<section class="implant-profile"><h3>활성 도펀트 가우시안 분포</h3><svg viewBox="0 0 560 200" role="img" aria-label="깊이 nm에 따른 활성 인 농도 로그 그래프"><path d="M30 20V165H535" fill="none" stroke="#8c919c"/><polyline points="${points}" fill="none" stroke="#272a67" stroke-width="3"/><text x="30" y="190">0 nm</text><text x="450" y="190">${n(maxDepth)} nm</text><text x="35" y="24">log₁₀ N [cm⁻³] · ${bottom}~${top}</text></svg><p class="muted">가우시안·확산·고정 이동도 근사. 채널링, 농도 의존 이동도, 활성화 포화와 실제 SIMS/면저항 계측 오차는 검증 필요입니다.</p></section>`;
   }return '';
 }
 export function depositionExplanation(material){

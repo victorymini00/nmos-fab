@@ -24,6 +24,12 @@ export function savedLotSummary(state, flow) {
   };
 }
 
+// 산화막이 두꺼워질수록 웨이퍼 색이 바뀌는 모습(개념 그림, 색은 대략값)
+const OXIDE_COLORS = ['#c9ab7c', '#94603f', '#5d3270', '#3049a6', '#6c9bd6', '#c6cad1', '#d6be6c', '#c4952f', '#97406b', '#3d58b4', '#3f9396', '#5c9c5e'];
+function oxideBand() {
+  return `<div class="oxide-band" aria-hidden="true"><div class="strip">${OXIDE_COLORS.map(c => `<i style="background:${c}"></i>`).join('')}</div><p><span>얇은 산화막</span><span>두꺼운 산화막</span></p></div>`;
+}
+
 export function startScreenHtml(state, flow, {confirmMode = null, settingsOpen = false} = {}) {
   const saved = savedLotSummary(state, flow);
   const modes = modeList().map(m => {
@@ -54,8 +60,9 @@ export function startScreenHtml(state, flow, {confirmMode = null, settingsOpen =
   </details>`;
 
   return `<div class="start-panel" role="dialog" aria-modal="true" aria-labelledby="start-title">
-    <header><p class="eyebrow">가상 반도체 팹 공정실습 · NMOS 전공정 12단계</p>
-      <h1 id="start-title">신입 공정 엔지니어의 첫 30일</h1></header>
+    <header><p class="eyebrow">가상 반도체 팹에서 NMOS 전공정 12단계를 직접 돌려 보는 공정실습</p>
+      <h1 id="start-title">신입 공정 엔지니어의 첫 30일</h1>
+      ${oxideBand()}</header>
     <section class="start-resume">${resume}</section>
     <section class="mode-grid" aria-label="모드 선택">${modes}</section>
     ${settings}

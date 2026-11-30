@@ -35,7 +35,7 @@ export function addPhotoLighting(scene,zone,room){
 const LAMP={red:[0x4a2a2a,0xff4d3d],amber:[0x4a3f22,0xffb72e],green:[0x24433a,0x3ef0a2]};
 export function addSignalTower(root,spec){
   const [w,h,d]=spec.size,group=new THREE.Group();group.position.set(w*.36,h+.1,-d*.3);
-  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.6,6),new THREE.MeshLambertMaterial({color:0x58717a}));pole.position.y=.3;group.add(pole);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.6,6),new THREE.MeshLambertMaterial({color:0x616671}));pole.position.y=.3;group.add(pole);
   const lamps={};['green','amber','red'].forEach((name,i)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.22,12),new THREE.MeshBasicMaterial({color:LAMP[name][0]}));m.position.y=.72+i*.24;group.add(m);lamps[name]=m;});
   root.add(group);return lamps;
 }
@@ -53,13 +53,13 @@ export function updateSignalTower(lamps,status,t,pulseLeft=0){
 
 // 다음 목적지: 장비 위에서 위아래로 움직이는 화살표 + 캐릭터 발밑 방향 화살표.
 export function createGuideArrows(scene){
-  const mat=new THREE.MeshBasicMaterial({color:0x06a08f});
+  const mat=new THREE.MeshBasicMaterial({color:0x2e3178});
   const arrow=new THREE.Group();
   const head=new THREE.Mesh(new THREE.ConeGeometry(.42,.7,16),mat);head.rotation.x=Math.PI;arrow.add(head);
   const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.55,12),mat);shaft.position.y=.6;arrow.add(shaft);
   arrow.visible=false;scene.add(arrow);
   const shape=new THREE.Shape();shape.moveTo(0,.45);shape.lineTo(.32,-.15);shape.lineTo(0,0);shape.lineTo(-.32,-.15);shape.closePath();
-  const chevron=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color:0x06a08f,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}));
+  const chevron=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color:0x2e3178,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}));
   chevron.rotation.x=-Math.PI/2;chevron.visible=false;scene.add(chevron);
   let target=null;
   return {
