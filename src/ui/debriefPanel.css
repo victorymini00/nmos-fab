@@ -1,0 +1,10 @@
+.debrief header h3 { margin: 0 0 8px; font-size: 22px; letter-spacing: -0.02em; }
+.debrief .notice { margin: 0 0 8px; padding: 10px 12px; font-size: 14px; background: #eef0f6; border-left: 3px solid #4b4fb8; border-radius: 0 4px 4px 0; }
+.debrief-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin: 16px 0; }
+.debrief-facts div { padding: 10px 12px; background: #fff; border: 1px solid #d5d8de; border-radius: 6px; }
+.debrief-facts dt { font-size: 13px; color: #6a707c; }
+.debrief-facts dd { margin: 4px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.debrief h4 { margin: 18px 0 8px; font-size: 16px; }
+.debrief ul { padding-left: 20px; line-height: 1.7; }
+.debrief-log { margin-top: 22px; padding-top: 14px; border-top: 1px solid #e3e5ea; }
+#open-debrief { margin-top: 16px; }

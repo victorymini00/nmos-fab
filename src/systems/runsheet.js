@@ -11,6 +11,7 @@ import {startCampaign,performMaintenance,campaignSignGate,closeCampaign,evaluate
 import {MODES,rulesFor,withinLimit} from './difficulty.js';
 import {applyTourAction} from './easyTour.js';
 import {applyCaseAction} from './hardCase.js';
+import {applyDebriefAction} from './debrief.js';
 import {startIncident,applyOxidationFault,afterMeasurement,holdLot,onReferenceCheck,inspectLog,diagnose,changeDisposition,signGate} from './incidents.js';
 export function createLot(){return {version:STORAGE.version,lotId:'NMOS-001',cursor:0,oxideNm:C.initialOxideNm,activeOxideNm:C.initialOxideNm,fieldOxideNm:C.initialOxideNm,gateOxideNm:null,screenOxideNm:null,films:{},geometry:{},patterns:{},implant:null,anneal:null,contacts:null,electrical:null,prNm:0,photo:null,etch:null,penaltyPoints:0,reworkCount:0,cleaned:false,records:[],nextRecord:1,metrology:createMetrologyState(),incident:null,campaign:null};}
 export function operations(flow){return flow.stages.flatMap(stage=>stage.operations.map(operation=>({stage,operation})));}
@@ -44,6 +45,7 @@ function applyActionCore(previous,flow,action,now) {
   if(action.type==='rollback'){rollbackTo(state,flow,action.stageId,now);return state;}
   if(typeof action.type==='string'&&action.type.startsWith('tour-'))return applyTourAction(previous,flow,action,tourContext(flow,now));
   if(typeof action.type==='string'&&action.type.startsWith('case-'))return applyCaseAction(previous,flow,action,tourContext(flow,now),now);
+  if(action.type==='debrief')return applyDebriefAction(previous,flow,action,now);
   // 운영 캠페인: 종료된 Lot은 더 진행하지 않음. 시작·종료 기록은 서명 완료 후에도 가능해야 해서 먼저 처리.
   if(state.campaign?.phase==='closed')throw new Error('캠페인이 끝난 Lot이에요. Runsheet에서 새 Lot을 시작하세요.');
   const campaignRecord=(title,operationId,result)=>state.records.push({id:state.nextRecord++,stageNumber:task?.stage.number??12,stageTitle:title,operationId,equipmentId:'ops',input:{},result,executedAt:now,measurement:null,signature:null,autoCompleted:true,superseded:false});

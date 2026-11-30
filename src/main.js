@@ -31,6 +31,8 @@ import './ui/tourPanel.css';
 import './ui/casePanel.css';
 import './ui/caseLoader.js';
 import {casePanelHtml,bindCase} from './ui/casePanel.js';
+import './ui/debriefPanel.css';
+import {debriefView,bindDebrief,debriefButton} from './ui/debriefPanel.js';
 import {tourView,bindTour} from './ui/tourPanel.js';
 
 const root=document.querySelector('#app');
@@ -123,8 +125,17 @@ function renderView(effect=null){
     ui.content.querySelector('#new-lot')?.addEventListener('click',()=>{
       freshLot(state.mode);world?.reset();refresh();renderView();ui.message('새 Lot을 시작합니다. 이전 Lot 기록을 초기화했습니다.');
     });
+  }else if(view.type==='debrief'){
+    ui.show('디브리핑','DEBRIEF / 학습 성찰 리포트',true);
+    ui.content.innerHTML=debriefView(state,flow);
+    bindDebrief(ui.content,{global,getState:()=>state,rerender:renderView});
   }else{
     ui.show('현재 웨이퍼 단면','WAFER CROSS SECTION');ui.content.innerHTML=crossSection(state,flow);
+  }
+  // 투어 완료·사례 종료·Lot 완성 화면에 디브리핑 버튼
+  if(['tour','case','runsheet'].includes(view.type)){
+    ui.content.insertAdjacentHTML('beforeend',debriefButton(state,flow));
+    ui.content.querySelector('#open-debrief')?.addEventListener('click',()=>open('debrief'));
   }
 }
 function perform(action){

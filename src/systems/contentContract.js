@@ -48,7 +48,6 @@ export const METRICS = {
   outOfSpecSteps: {type: 'number', modes: ['normal', 'hard'], desc: '스펙을 벗어난 채 진행한 공정 수'},
   reworkCount: {type: 'number', modes: ['normal', 'hard'], desc: '포토 재작업 횟수'},
   rollbackUsed: {type: 'boolean', modes: ['normal'], desc: '다른 공정 되돌리기(1회)를 썼는지'},
-  measurementsSkipped: {type: 'number', modes: ['normal', 'hard'], desc: '계측을 건너뛰고 서명하려 한 횟수'},
   evidenceCount: {type: 'number', modes: ['hard'], desc: '확보한 증거 수'},
   investigationCount: {type: 'number', modes: ['hard'], desc: '실행한 조사 수'},
   investigationMinutes: {type: 'number', modes: ['hard'], desc: '조사에 쓴 가상 시간(분)'},
