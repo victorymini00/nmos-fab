@@ -1,0 +1,71 @@
+{
+  "$comment": "모드별 규칙 스위치. 코드는 모드 이름으로 분기하지 않고 src/systems/difficulty.js의 rulesFor()로 이 값을 읽는다. defaults는 모드 선택 이전 기존 게임 동작과 같아야 한다(기존 저장 데이터 호환). 각 모드는 defaults에서 바꿀 값만 적는다.",
+  "version": 1,
+  "defaults": {
+    "recipe": {
+      "prefill": "target",
+      "locked": false
+    },
+    "alignment": {
+      "showNumbers": "live"
+    },
+    "metrology": {
+      "autoMeasure": false
+    },
+    "tryChange": {
+      "enabled": false
+    },
+    "rework": {
+      "sameOperation": true,
+      "photoRestartLimit": null,
+      "rollbackLimit": 0
+    },
+    "hold": {
+      "autoOnFail": false
+    },
+    "guidance": {
+      "nextStepHint": true,
+      "showSpecVerdict": true
+    }
+  },
+  "modes": {
+    "easy": {
+      "label": "이지",
+      "goal": "이해",
+      "summary": "8대 공정 투어. 공정마다 설명을 보고, 정해진 레시피로 실행해 단면 변화를 확인하고, 퀴즈를 푼다.",
+      "rules": {
+        "recipe": {"locked": true},
+        "metrology": {"autoMeasure": true},
+        "tryChange": {"enabled": true},
+        "rework": {"sameOperation": false, "photoRestartLimit": 0}
+      }
+    },
+    "normal": {
+      "label": "노멀",
+      "goal": "수행",
+      "summary": "레시피를 직접 입력하고 정렬을 맞추며 Lot을 완성한다. 막히면 안내가 나온다.",
+      "rules": {
+        "recipe": {"prefill": "blank"},
+        "alignment": {"showNumbers": "after-exposure"},
+        "rework": {"rollbackLimit": 1},
+        "hold": {"autoOnFail": true}
+      }
+    },
+    "hard": {
+      "label": "하드",
+      "goal": "해결",
+      "summary": "이상이 생긴 Lot에서 시작한다. 조사 순서와 판정, 부서 설득을 스스로 결정한다.",
+      "rules": {
+        "recipe": {"prefill": "blank"},
+        "alignment": {"showNumbers": "after-exposure"},
+        "guidance": {"nextStepHint": false, "showSpecVerdict": false}
+      }
+    },
+    "lab": {
+      "label": "자유 실험실",
+      "goal": "설계",
+      "summary": "공정 조건을 마음대로 바꿔 보고 결과를 비교한다. 점수와 납기가 없다.",
+      "rules": {}
+    }
+  }
+}
