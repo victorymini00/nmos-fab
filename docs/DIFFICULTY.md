@@ -1,0 +1,19 @@
+# 모드 규칙 스위치 (src/data/difficulty.json)
+
+코드는 모드 이름으로 분기하지 않고 `rulesFor(state)`(src/systems/difficulty.js)로 아래 값을 읽는다. `defaults`는 모드 선택 이전의 기존 게임 동작이라서, 모드가 없는 기존 저장 데이터도 똑같이 재생된다. 각 모드는 바꿀 값만 적는다.
+
+| 스위치 | 허용 값 | 기본(기존) | 이지 | 노멀 | 하드 | 자유 실험실 |
+|---|---|---|---|---|---|---|
+| `recipe.prefill` 입력칸 초기값 | target / blank | target | target | **blank** | **blank** | target |
+| `recipe.locked` 레시피 고정 | true/false | false | **true** | false | false | false |
+| `alignment.showNumbers` 정렬 오차 숫자 | live / after-exposure / never | live | live | **after-exposure** | **after-exposure** | live |
+| `metrology.autoMeasure` 자동 계측 | true/false | false | **true** | false | false | false |
+| `tryChange.enabled` 조건 바꿔보기 | true/false | false | **true** | false | false | false |
+| `rework.sameOperation` 같은 공정 재실행 | true/false | true | **false** | true | true | true |
+| `rework.photoRestartLimit` 포토 재작업 횟수 | 정수 / null(무제한) | null | **0** | null | null | null |
+| `rework.rollbackLimit` 다른 공정 되돌리기 | 정수 / null(무제한) | 0 | 0 | **1** | 0 | 0 |
+| `hold.autoOnFail` 불합격 시 자동 HOLD | true/false | false | false | **true** | false | false |
+| `guidance.nextStepHint` 다음 할 일 안내 | true/false | true | true | true | **false** | true |
+| `guidance.showSpecVerdict` 합격/불합격 표시 | true/false | true | true | true | **false** | true |
+
+새 스위치를 추가할 때는 `RULE_SCHEMA`(difficulty.js), `defaults`, 이 표를 함께 고친다. 형식이 틀리면 앱이 시작할 때와 `npm test`에서 오류가 난다.

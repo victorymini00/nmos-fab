@@ -8,3 +8,10 @@
 - **AI가 한 일**: 저장소 구조와 process_flow.json, INCIDENT 001·002 엔진의 원인·검사·처분 id를 읽고 계약 초안을 확정. 의존성 없는 검사기(src/systems/contentContract.js), 검사 CLI(`npm run check:content`), 템플릿(easy_steps / personas / cases/case-001 / debrief_rules), 테스트 13개 추가. 계약서의 파라미터 표·엔진 id 표·지표 표는 코드에서 생성.
 - **검증**: `npm test` 123개 통과(기존 110 + 신규 13), `npm run build` 성공. 일부러 틀린 데이터(보기 3개, answer 4, 없는 stageId, 오타 필드, 끊긴 증거 id 등)를 넣어 오류 메시지가 필드 경로를 정확히 가리키는지 테스트로 확인. case-001 예시 문장이 INCIDENT-001 엔진의 로그·기준 시료 결과와 모순되지 않는지 코드로 대조.
 - **바로잡은 점**: 처음에는 조건 바꿔보기를 `stageId + param`으로만 지정했는데, 한 스테이지 안에서 여러 공정이 같은 키를 쓴다(contact 스테이지의 `minutes`가 ILD 증착 10분과 Contact 식각 5.9분 두 가지)는 것을 계약서 표를 생성하다 발견해 `operationId`를 필수로 추가. 지표 표 대조 테스트가 다른 표의 행까지 읽던 정규식도 해당 절로 범위를 좁혀 수정.
+
+## 2026-11-30 · 모드 규칙 설정 difficulty.json
+
+- **요청**: 모드별 규칙 스위치를 설정 파일 하나로 모으고, 코드는 모드 이름 대신 그 설정을 읽게 한다.
+- **AI가 한 일**: runsheet.js·processPanels.js·alignment.js·storage.js를 읽어 현재 동작(레시피 정답값 채움, 정렬 숫자 실시간, 수동 계측, 재작업 무제한, 되돌리기·자동 HOLD 없음)을 `defaults`로 정리. 모드는 바꿀 값만 적는 덮어쓰기 구조로 만들고, 규칙 형식 검사·읽기 모듈(src/systems/difficulty.js)과 테스트 10개 추가. 스위치 표는 docs/DIFFICULTY.md.
+- **검증**: `npm test` 133개 통과, `npm run build` 성공. 모드 없는 Lot이 기존 동작을 받는지, 덮어쓰기가 다른 모드에 새지 않는지(규칙 객체 동결), 틀린 스위치가 경로와 함께 보고되는지 테스트.
+- **바로잡은 점**: 처음엔 모드 없는 기존 저장 데이터를 어느 모드로 볼지 정해야 한다고 생각했으나, 저장이 이벤트 재생 방식이라 `defaults`를 기존 동작과 같게 두면 별도 이전 작업이 필요 없다는 것을 확인. main 직접 push가 권한상 막혀 PR 방식으로 전환.
