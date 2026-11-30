@@ -9,7 +9,7 @@ import {readQuality, writeQuality} from '../world/quality.js';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 // 아직 엔진이 없는 모드. 버튼은 보이지만 누를 수 없습니다.
-export const UNAVAILABLE = {hard: '12/13 공개 예정'};
+export const UNAVAILABLE = {};
 
 // 저장된 Lot이 있는지, 있으면 무엇을 보여줄지
 export function savedLotSummary(state, flow) {

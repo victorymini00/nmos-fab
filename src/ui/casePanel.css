@@ -1,0 +1,97 @@
+.case-phases {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.case-phases li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #6a707c;
+  background: #eceef2;
+  border-radius: 6px;
+}
+.case-phases li span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 50%;
+  background: #d5d8de;
+}
+.case-phases li.done { color: #393c93; }
+.case-phases li.done span { background: #4b4fb8; color: #fff; }
+.case-phases li.now { color: #22252b; background: #fff; box-shadow: inset 0 0 0 2px #4b4fb8; font-weight: 600; }
+.case-phases li.now span { background: #22252b; color: #fff; }
+
+.case-head h3 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em; }
+.case-head p { margin: 4px 0; line-height: 1.6; }
+.case-head .ledger { font-size: 14px; color: #4a505b; }
+
+.case-block { margin: 20px 0; }
+.case-block h4 { margin: 0 0 10px; font-size: 16px; }
+
+.case-investigations { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.case-investigations li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #d5d8de;
+  border-radius: 6px;
+}
+.case-investigations li.done { border-left: 4px solid #4b4fb8; }
+.case-investigations .cost { margin-left: 10px; font-size: 13px; color: #6a707c; }
+.case-investigations .evidence { margin: 8px 0 2px; }
+.case-investigations .engine { margin: 2px 0 0; font-size: 13px; color: #4a505b; font-variant-numeric: tabular-nums; }
+.case-investigations button { flex-shrink: 0; }
+.case-investigations .tag { flex-shrink: 0; font-size: 13px; color: #393c93; font-weight: 600; }
+
+.case-departments { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.case-departments article {
+  padding: 14px;
+  background: #fff;
+  border: 1px solid #d5d8de;
+  border-radius: 6px;
+}
+.case-departments article.persuaded { background: #f1f1fa; border-color: #b9bbe3; }
+.case-departments header { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.case-departments header span { font-size: 13px; color: #6a707c; }
+.case-departments .claim { margin: 0 0 8px; line-height: 1.55; }
+.case-departments .hidden-fact { margin: 8px 0; padding: 8px 10px; font-size: 14px; background: #fdf6e3; border-radius: 4px; }
+.case-departments .hidden-fact strong { display: block; font-size: 12px; color: #8a5a00; }
+.case-departments .verdict { margin: 6px 0; font-size: 14px; }
+.case-departments .verdict.ok { color: #393c93; font-weight: 600; }
+.case-departments .verdict.no { color: #a5402d; }
+.present-form { display: flex; gap: 6px; margin-top: 8px; }
+.present-form select { flex: 1; min-width: 0; }
+
+#judge-form fieldset, #prevent-form { border: 1px solid #d5d8de; border-radius: 6px; padding: 10px 14px; margin: 0 0 10px; }
+#judge-form legend { font-weight: 600; padding: 0 4px; }
+.case-log { padding-left: 18px; line-height: 1.6; }
+
+.case-picker ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.case-picker li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px; background: #fff; border: 1px solid #d5d8de; border-radius: 6px; }
+.case-picker li p { margin: 6px 0 0; color: #4a505b; }
+.case-picker .primary { width: auto; flex-shrink: 0; }
+
+.case-result .total { margin: 0 0 12px; font-size: 15px; }
+.case-result .total strong { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; }
+.case-result table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+.case-result th, .case-result td { padding: 8px 6px; border-bottom: 1px solid #e3e5ea; text-align: left; font-size: 14px; }
+.case-result th { width: 110px; }
+.case-result th { background: none; font-weight: 600; color: #22252b; }
+.case-result td.bar { width: 40%; }
+.case-result td.bar span { display: block; height: 8px; min-width: 2px; background: #4b4fb8; border-radius: 4px; }
+.case-result .num { width: 40px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.case-result .note { color: #6a707c; }
+.case-result ul { padding-left: 18px; line-height: 1.6; }

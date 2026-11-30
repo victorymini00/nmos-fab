@@ -22,6 +22,9 @@ export const RULE_SCHEMA = {
   tour: {
     enabled: 'boolean', // 이지 투어(설명 → 정답 레시피 실행 → 단면 비교 → 퀴즈) 진행
   },
+  cases: {
+    enabled: 'boolean', // 하드 사례(이상 Lot에서 시작하는 트러블슈팅) 진행
+  },
   rework: {
     sameOperation: 'boolean', // 측정 불합격 시 같은 공정을 다시 실행
     photoRestartLimit: 'limit', // 포토 재작업 횟수 (null = 제한 없음)

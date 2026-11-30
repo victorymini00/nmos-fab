@@ -21,6 +21,7 @@ function checkButtons(inc){
   return `<div class="check-grid">${Object.entries(CHECKS).map(([k,c])=>`<button type="button" class="secondary check-btn" data-check="${k}"><strong>${c.label}</strong><span>${c.detail}</span><em>${Q.minutes[k]}분${inc.checks.some(x=>x.kind===k)?' · 이미 함':''}</em></button>`).join('')}</div>`;
 }
 export function incident002Section(state){
+  if(state.case)return ''; // 하드 사례 중에는 사례 화면에서만 조사·판정
   const inc=state.incident;if(inc?.id!==ID||inc.phase==='armed')return '';
   if(inc.phase==='alarm')return `<section class="incident alarm">${head(inc)}<p class="oos">OPEN 감지 · 단자 전류가 측정 하한(${Q.currentFloorA} A) 미만</p><p>모든 공정 검사는 합격했는데 최종 소자에서 전류가 측정되지 않았어요. <strong>진단 미완료</strong> 상태예요. 원인은 소자 내부일 수도, 측정 장비일 수도 있어요.</p><button id="incident-hold" class="primary">Lot HOLD · 원인 조사 시작</button></section>`;
   if(inc.phase==='hold')return `<section class="incident hold">${head(inc)}<p><strong>HOLD 중 · 진단 미완료</strong> · 조사 시간 ${inc.minutes}분 (${Q.freeMinutes}분을 넘으면 감점)</p>${board(inc)}

@@ -18,6 +18,9 @@
     "tour": {
       "enabled": false
     },
+    "cases": {
+      "enabled": false
+    },
     "rework": {
       "sameOperation": true,
       "photoRestartLimit": null,
@@ -62,6 +65,7 @@
       "rules": {
         "recipe": {"prefill": "blank"},
         "alignment": {"showNumbers": "after-exposure"},
+        "cases": {"enabled": true},
         "guidance": {"nextStepHint": false, "showSpecVerdict": false}
       }
     },

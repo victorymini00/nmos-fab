@@ -12,6 +12,7 @@ function evidenceList(state){
 }
 // 계측 장비 화면 위쪽에 붙는 퀘스트 영역
 export function incidentSection(state){
+  if(state.case)return ''; // 하드 사례 중에는 사례 화면에서만 조사·판정
   const inc=state.incident;if(inc?.id!=='INCIDENT-001'||inc.phase==='missed'||inc.phase==='prevented')return '';
   const head=`<div class="incident-head"><span>FAB INCIDENT · ${esc(inc.id)}</span><strong>${esc(inc.title)}</strong></div>`;
   if(inc.phase==='armed')return `<section class="incident armed">${head}<p>돌발 상황 퀘스트가 진행 중이에요. 이번 산화막 측정에서 무언가 이상할 수 있어요. 측정 지점은 신중하게 고르세요.</p></section>`;
@@ -24,6 +25,7 @@ export function incidentSection(state){
     <details><summary>조치 변경</summary><form id="disposition-form">${Object.entries(DISPOSITIONS).map(([k,d])=>`<label class="check"><input type="radio" name="disposition" value="${k}" ${k===inc.disposition?'checked':''}>${d}</label>`).join('')}<button class="secondary">조치 변경 (점수는 그대로)</button></form></details>${inc.disposition==='scrap'?'<p>퀘스트로 새 Lot을 다시 시작하려면 Runsheet(R)의 퀘스트 시작 폼을 쓰세요.</p>':''}</section>`;
 }
 export function furnaceLogSection(state){
+  if(state.case)return ''; // 하드 사례 중에는 사례 화면에서만 조사·판정
   const inc=state.incident;if(inc?.id!=='INCIDENT-001'||!['hold','resolved'].includes(inc.phase))return '';
   const log=lastOf(state,'incident-log');
   return `<section class="incident hold"><div class="incident-head"><span>FAB INCIDENT · ${esc(inc.id)}</span><strong>산화로 공정 로그</strong></div>${log?`<p>레시피: ${log.result.temperatureC}°C · ${log.result.recipeMinutes}분 · ${log.result.ambient==='wet'?'습식':'건식'}<br>장비 기록: 실제 가동 ${n(log.result.actualMinutes)}분</p><p><strong>${esc(log.result.note)}</strong></p>`:'<p>온도·가스·단계 시간 기록을 조회해서 레시피대로 돌았는지 확인해요.</p>'}${inc.phase==='hold'?`<button id="inspect-log" class="${log?'secondary':'primary'}">공정 로그 조회 · ${I.logMinutes}분</button>`:''}</section>`;
