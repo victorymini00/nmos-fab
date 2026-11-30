@@ -15,6 +15,9 @@
     "tryChange": {
       "enabled": false
     },
+    "tour": {
+      "enabled": false
+    },
     "rework": {
       "sameOperation": true,
       "photoRestartLimit": null,
@@ -37,6 +40,7 @@
         "recipe": {"locked": true},
         "metrology": {"autoMeasure": true},
         "tryChange": {"enabled": true},
+        "tour": {"enabled": true},
         "rework": {"sameOperation": false, "photoRestartLimit": 0}
       }
     },

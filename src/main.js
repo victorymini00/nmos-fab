@@ -26,6 +26,8 @@ import {rulesFor} from './systems/difficulty.js';
 import {rollbackSection,bindRollback} from './ui/rollbackPanel.js';
 import './ui/styles.css';
 import './ui/startScreen.css';
+import './ui/tourPanel.css';
+import {tourView,bindTour} from './ui/tourPanel.js';
 
 const root=document.querySelector('#app');
 const persistence=createPersistence(()=>window.localStorage,flow);
@@ -90,6 +92,11 @@ function renderView(effect=null){
     ui.show('운영 패널',`OPERATIONS / ${state.campaign?state.campaign.orderId:'자유 실습'}`,true);
     ui.content.innerHTML=opsView(state,flow,Date.now());
     bindOps(ui.content,{global,act:()=>{},newCampaignLot});
+  }else if(view.type==='tour'){
+    ui.show('공정 투어','EASY TOUR / 8대 공정',true);
+    const key=`${state.tour?.index??0}:${state.tour?.phase??'explain'}`;if(key!==tourKey){tourKey=key;tourPreview=false;}
+    ui.content.innerHTML=tourView(state,flow,{preview:tourPreview});
+    bindTour(ui.content,{global,getState:()=>state,onPreview:()=>{tourPreview=true;}});
   }else if(view.type==='lab'){
     ui.show('공정 개선 실험실','PROCESS LAB · POLY LPCVD',true);
     ui.content.innerHTML=labView(lab,state,flow,!currentTask(state,flow));
@@ -145,7 +152,7 @@ function newCampaignLot(orderId){
 function logExperiment(){if(state.campaign)return;const row=experimentRow(state);if(row&&(state.incident.id!=='INCIDENT-002'||state.incident.phase==='closed'))appendExperimentLog(row);}
 function interact(){if(ui.isOpen||world?.mode!=='engineer'||world.transitioning)return;const e=world?.getNearby();if(e)open('equipment',e);}
 // 3D 화면은 시작 화면에서 고른 뒤에 만듭니다(그래픽 품질 설정을 바로 반영).
-let badge=null;
+let badge=null,tourPreview=false,tourKey='';
 function startWorld(){
   if(world)return true;
   try{
@@ -153,7 +160,7 @@ function startWorld(){
     refresh();ui.saved(persistence.save());if(loaded.notice)ui.message(loaded.notice);
     window.addEventListener('keydown',e=>{
       if(e.repeat||e.target.matches('input,select,textarea')||ui.isOpen||startScreen.isOpen)return;
-      if(e.code==='KeyV')toggleMode();if(e.code==='KeyE')interact();if(e.code==='KeyR')open('runsheet');if(e.code==='KeyC')open('section');if(e.code==='KeyL')open('lab');if(e.code==='KeyO')open('ops');
+      if(e.code==='KeyV')toggleMode();if(e.code==='KeyE')interact();if(e.code==='KeyR')open('runsheet');if(e.code==='KeyC')open('section');if(e.code==='KeyL')open('lab');if(e.code==='KeyO')open('ops');if(e.code==='KeyT'&&rulesFor(state).tour.enabled)open('tour');
     });
     return true;
   }catch(error){console.error(error);const el=document.createElement('div');el.className='fatal';el.textContent='3D 화면을 시작하지 못했습니다. WebGL 2 지원과 브라우저 하드웨어 가속을 확인해 주세요.';root.append(el);return false;}
@@ -163,6 +170,7 @@ function enterGame(){
   world.setPaused(false);
   if(!badge)badge=mountModeBadge(root,{getState:()=>state,onMenu:()=>{if(ui.isOpen)return;world?.setPaused(true);startScreen.show();}});
   badge.refresh();
+  if(rulesFor(state).tour.enabled)open('tour');
 }
 const startScreen=mountStartScreen(root,{getState:()=>state,flow,handlers:{
   onResume:()=>enterGame(),

@@ -9,6 +9,7 @@
 | `alignment.showNumbers` 정렬 오차 숫자 | live / after-exposure / never | live | live | **after-exposure** | **after-exposure** | live |
 | `metrology.autoMeasure` 자동 계측 | true/false | false | **true** | false | false | false |
 | `tryChange.enabled` 조건 바꿔보기 | true/false | false | **true** | false | false | false |
+| `tour.enabled` 이지 투어 진행 | true/false | false | **true** | false | false | false |
 | `rework.sameOperation` 같은 공정 재실행 | true/false | true | **false** | true | true | true |
 | `rework.photoRestartLimit` 포토 재작업 횟수 | 정수 / null(무제한) | null | **0** | null | null | null |
 | `rework.rollbackLimit` 다른 공정 되돌리기 | 정수 / null(무제한) | 0 | 0 | **1** | 0 | 0 |
@@ -28,7 +29,7 @@
 | `rework.photoRestartLimit` | src/systems/runsheet.js `canRestartPhoto()` | 연결됨 |
 | `rework.rollbackLimit` | src/systems/runsheet.js `rollbackOptions()` / `rollback` 동작, src/ui/rollbackPanel.js | 연결됨 |
 | `hold.autoOnFail` | src/systems/runsheet.js `applyAction()` 후처리 | 연결됨 |
-| `metrology.autoMeasure`, `tryChange.enabled` | 이지 투어 엔진 | 다음 작업 |
+| `tour.enabled`, `metrology.autoMeasure`, `tryChange.enabled` | src/systems/easyTour.js | 연결됨 |
 | `guidance.nextStepHint`, `guidance.showSpecVerdict` | 하드 사례 엔진 | 12/13 작업 |
 
 되돌리기는 각 단계의 첫 공정을 처음 실행하기 직전 상태를 저장해 두고 웨이퍼 상태만 복원한다. 장비 상태(계측 드리프트·교정), 감점, 재작업 수, 기록 이력은 유지하고(이전 기록은 superseded 표시) 재작업 감점을 붙인다. 돌발 상황 퀘스트·운영 캠페인 Lot에서는 쓸 수 없다.
