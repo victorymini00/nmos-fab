@@ -1,5 +1,5 @@
 import {ADVISOR as A} from '../constants.js';
-import {ROLE_LABELS,buildEvidencePacket,ruleBasedMeeting,callClaude,callGemini,listGeminiModels} from '../systems/advisor.js';
+import {ROLE_LABELS,buildEvidencePacket,ruleBasedMeeting,callClaude,callGemini,listGeminiModels,requestClaude,requestGemini} from '../systems/advisor.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // 키는 이 브라우저의 localStorage에만 저장합니다. 코드·GitHub·게임 저장 데이터에는 들어가지 않습니다.
 const S={provider:'nmos-fab-ai-provider',gemini:'nmos-fab-gemini-key',geminiModel:'nmos-fab-gemini-model',claude:'nmos-fab-anthropic-key',claudeModel:'nmos-fab-anthropic-model'};
@@ -66,4 +66,12 @@ export function bindAiSettings(content,rerender){
       sstatus.textContent=list.length?`쓸 수 있는 모델 ${list.length}개: ${list.slice(0,6).join(', ')}${list.length>6?' …':''} · 모델 칸을 클릭해서 고르세요.`:'쓸 수 있는 모델이 없어요.';}
     catch(err){sstatus.textContent='불러오지 못했어요: '+err.message;}
   });
+}
+
+// 저장된 키·모델로 AI를 호출해 응답 텍스트와 모델 이름을 돌려줍니다(책임 공방 회의 등에서 사용).
+export async function requestAi(system,user){
+  const p=provider(),model=modelOf(p),apiKey=read(S[p]);
+  if(!apiKey)throw new Error('AI 키가 없습니다.');
+  const text=p==='gemini'?await requestGemini({system,user,apiKey,model}):await requestClaude({system,user,apiKey,model});
+  return {text,model:`${p}:${model}`};
 }

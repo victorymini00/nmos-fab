@@ -4,6 +4,8 @@ import personas from '../data/content/personas.json' with {type: 'json'};
 import {caseView, caseData} from '../systems/hardCase.js';
 import {listCases} from '../systems/caseRegistry.js';
 import {ROLE_LABELS} from '../systems/advisor.js';
+import {buildMeetingPacket, buildReactionPacket, MEETING_PROMPT, REACTION_PROMPT, sanitizeCaseMeeting, sanitizeReaction, ruleBasedMeeting, ruleBasedReaction, MEETING_MINUTES} from '../systems/caseMeeting.js';
+import {hasKey, requestAi} from './advisorPanel.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const nm = v => `${Number(v).toFixed(1)} nm`;
@@ -48,13 +50,27 @@ function departmentCards(v, open) {
     const last = d.presented.at(-1);
     const result = d.persuaded ? '<p class="verdict ok">증거로 주장을 꺾었습니다. 이 부서는 입장을 바꿨습니다.</p>'
       : last ? '<p class="verdict no">제시한 증거로는 이 부서의 주장을 꺾지 못했습니다.</p>' : '';
+    const said = last?.reaction ? `<blockquote class="reaction"><p>${esc(last.reaction.line)}</p><cite>${last.reaction.source === 'ai' ? '생성형 AI가 연기한 반응' : '규칙 기반 반응'}</cite></blockquote>` : '';
     return `<article class="${d.persuaded ? 'persuaded' : ''}"><header><strong>${esc(ROLE_LABELS[d.role] ?? d.role)}</strong>${p ? `<span>${esc(p.name)}</span>` : ''}</header>
       <p class="claim">${esc(d.claim)}</p>
       ${d.hidden ? `<p class="hidden-fact"><strong>조사로 드러난 사정</strong> ${esc(d.hidden)}</p>` : ''}
-      ${result}
+      ${result}${said}
+      <p class="muted reaction-status" data-status-role="${esc(d.role)}" role="status"></p>
       ${open && !d.persuaded && v.evidence.length ? `<form class="present-form" data-role="${esc(d.role)}"><select name="evidence" aria-label="제시할 증거">${options}</select><button class="secondary">이 증거 제시</button></form>` : ''}
     </article>`;
   }).join('')}</div></section>`;
+}
+
+function meetingBlock(state, open) {
+  const data = caseData(state);
+  const meetings = state.case.meetings ?? [];
+  const evText = id => data.investigations.find(i => i.evidence.id === id)?.evidence.text ?? id;
+  const card = m => `<div class="meeting-round"><p class="muted">${m.source === 'ai' ? `생성형 AI가 연기한 회의 · ${esc(m.model)}` : '규칙 기반 회의 (AI 미사용)'}${m.fallbackReason ? ` · AI 실패로 대체: ${esc(m.fallbackReason)}` : ''}${m.question ? ` · 질문: ${esc(m.question)}` : ''}</p>
+    ${m.statements.map(st => `<p class="statement"><strong>${esc(ROLE_LABELS[st.role] ?? st.role)}</strong> ${esc(st.line)}${st.cites.length ? `<span class="cites">인용: ${st.cites.map(id => esc(evText(id))).join(' / ')}</span>` : ''}${st.inventedCites.length ? '<span class="warn">확보하지 않은 증거 인용을 지웠습니다.</span>' : ''}</p>`).join('')}</div>`;
+  return `<section class="case-block"><h4>책임 공방 회의</h4>
+    <p class="muted">부서들이 지금까지 확보한 증거와 드러난 사정만 보고 각자 입장을 말합니다. 회의 한 번에 ${MEETING_MINUTES}분이 듭니다. 원인 판정은 여러분이 합니다.</p>
+    ${open ? `<form id="case-meeting-form"><input name="question" maxlength="200" placeholder="부서들에게 물어볼 것 (선택)"><div class="tool-actions">${hasKey() ? '<button class="secondary" name="source" value="ai">AI로 회의 열기</button>' : ''}<button class="secondary" name="source" value="rules">규칙 기반으로 회의 열기</button></div><p class="muted" id="meeting-status" role="status"></p></form>` : ''}
+    ${meetings.slice().reverse().map(card).join('')}</section>`;
 }
 
 function judgeForm(v) {
@@ -106,7 +122,7 @@ export function casePanelHtml(state) {
   let body = '';
   if (v.phase === 'closed') body = evaluationView(state, v);
   else {
-    body = `${investigationList(v, open)}${departmentCards(v, open)}`;
+    body = `${investigationList(v, open)}${departmentCards(v, open)}${meetingBlock(state, open)}`;
     if (open) body += judgeForm(v);
     if (v.phase === 'action' || v.phase === 'prevention' || v.actionLog.length) body += actionBlock(v);
     if (v.phase === 'prevention') body += preventionForm(v);
@@ -117,12 +133,63 @@ export function casePanelHtml(state) {
     ${body}</div>`;
 }
 
-export function bindCase(content, {global}) {
+const packetText = packet => `패킷:\n${JSON.stringify(packet)}`;
+
+// 증거 제시 → 엔진 판정 기록 → 부서 반응(AI 연기, 실패 시 규칙 기반) 기록
+async function react(global, getState, role) {
+  const state = getState();
+  const index = state.case.presented.length - 1;
+  if (index < 0 || state.case.presented[index].role !== role || state.case.presented[index].reaction) return;
+  const packet = buildReactionPacket(state, index);
+  let result;
+  if (hasKey()) {
+    try {
+      const {text, model} = await requestAi(REACTION_PROMPT, packetText(packet));
+      result = {source: 'ai', model, ...sanitizeReaction(text)};
+    } catch (error) {
+      result = {source: 'rules', fallbackReason: error.message, ...ruleBasedReaction(packet)};
+    }
+  } else result = {source: 'rules', ...ruleBasedReaction(packet)};
+  global({type: 'case-reaction', index, ...result});
+}
+
+async function meeting(global, getState, source, question, status) {
+  const packet = buildMeetingPacket(getState(), question);
+  let result;
+  if (source === 'ai') {
+    status.textContent = '부서 담당자들이 입장을 정리하고 있습니다…';
+    try {
+      const {text, model} = await requestAi(MEETING_PROMPT, packetText(packet));
+      result = {source: 'ai', model, ...sanitizeCaseMeeting(text, packet)};
+    } catch (error) {
+      result = {source: 'rules', fallbackReason: error.message, ...ruleBasedMeeting(packet)};
+    }
+  } else result = {source: 'rules', ...ruleBasedMeeting(packet)};
+  global({type: 'case-meeting', question, ...result});
+}
+
+export function bindCase(content, {global, getState}) {
   for (const b of content.querySelectorAll('[data-case-start]')) b.addEventListener('click', () => global({type: 'case-start', caseId: b.dataset.caseStart}));
   for (const b of content.querySelectorAll('[data-investigate]')) b.addEventListener('click', () => global({type: 'case-investigate', investigationId: b.dataset.investigate}));
   for (const f of content.querySelectorAll('.present-form')) {
-    f.addEventListener('submit', e => { e.preventDefault(); global({type: 'case-present', role: f.dataset.role, evidenceId: new FormData(f).get('evidence')}); });
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      const role = f.dataset.role;
+      const before = getState().case.presented.length;
+      const evidenceId = new FormData(f).get('evidence');
+      for (const el of f.elements) el.disabled = true;
+      const status = content.querySelector(`[data-status-role="${role}"]`);
+      if (status) status.textContent = hasKey() ? '부서가 반응하는 중…' : '';
+      global({type: 'case-present', role, evidenceId});
+      if (getState().case.presented.length > before) react(global, getState, role);
+    });
   }
+  const mf = content.querySelector('#case-meeting-form');
+  mf?.addEventListener('submit', e => {
+    e.preventDefault();
+    for (const el of mf.querySelectorAll('button')) el.disabled = true;
+    meeting(global, getState, e.submitter?.value ?? 'rules', String(new FormData(mf).get('question') ?? ''), content.querySelector('#meeting-status'));
+  });
   content.querySelector('#judge-form')?.addEventListener('submit', e => {
     e.preventDefault();
     const d = new FormData(e.currentTarget);
