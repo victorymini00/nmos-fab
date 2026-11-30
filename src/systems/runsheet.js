@@ -8,6 +8,7 @@ import {DEPOSITION as D,ADVISOR,INCIDENT2} from '../constants.js';
 import {validateMeetingAction} from './advisor.js';
 import * as Q2 from './incident002.js';
 import {startCampaign,performMaintenance,campaignSignGate,closeCampaign,evaluateCampaign} from './campaign.js';
+import {MODES} from './difficulty.js';
 import {startIncident,applyOxidationFault,afterMeasurement,holdLot,onReferenceCheck,inspectLog,diagnose,changeDisposition,signGate} from './incidents.js';
 export function createLot(){return {version:STORAGE.version,lotId:'NMOS-001',cursor:0,oxideNm:C.initialOxideNm,activeOxideNm:C.initialOxideNm,fieldOxideNm:C.initialOxideNm,gateOxideNm:null,screenOxideNm:null,films:{},geometry:{},patterns:{},implant:null,anneal:null,contacts:null,electrical:null,prNm:0,photo:null,etch:null,penaltyPoints:0,reworkCount:0,cleaned:false,records:[],nextRecord:1,metrology:createMetrologyState(),incident:null,campaign:null};}
 export function operations(flow){return flow.stages.flatMap(stage=>stage.operations.map(operation=>({stage,operation})));}
@@ -21,6 +22,12 @@ export function canRestartPhoto(state,flow){const t=currentTask(state,flow);retu
 export function evaluateMeasurement(value,operation,input){const target=targetThickness(operation),deviation=(value-target)/target;return {targetNm:target,deviation,pass:Math.abs(deviation)<=operation.thicknessToleranceFraction&&input.ambient===operation.parameters.find(p=>p.key==='ambient').target};}
 export function applyAction(previous,flow,action,now=new Date().toISOString()) {
   const state=structuredClone(previous),task=currentTask(state,flow);
+  // 모드 선택: 새 Lot의 첫 이벤트로만 기록합니다. 모드가 없는 Lot(기존 저장 데이터)은 기존 동작(difficulty.json defaults).
+  if(action.type==='set-mode'){
+    if(!MODES.includes(action.mode))throw new Error(`알 수 없는 모드입니다: ${action.mode}`);
+    if(state.mode||state.records.length||state.incident||state.campaign)throw new Error('모드는 새 Lot을 시작할 때만 고를 수 있습니다.');
+    state.mode=action.mode;return state;
+  }
   // 운영 캠페인: 종료된 Lot은 더 진행하지 않음. 시작·종료 기록은 서명 완료 후에도 가능해야 해서 먼저 처리.
   if(state.campaign?.phase==='closed')throw new Error('캠페인이 끝난 Lot이에요. Runsheet에서 새 Lot을 시작하세요.');
   const campaignRecord=(title,operationId,result)=>state.records.push({id:state.nextRecord++,stageNumber:task?.stage.number??12,stageTitle:title,operationId,equipmentId:'ops',input:{},result,executedAt:now,measurement:null,signature:null,autoCompleted:true,superseded:false});

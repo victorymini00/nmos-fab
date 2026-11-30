@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { WORLD, VISUALS } from '../constants.js';
 import { addZoneDecals, addPhotoLighting, updateSignalTower, createGuideArrows } from './visuals.js';
 import { createPerfMonitor } from './perf.js';
+import { startsLowQuality } from './quality.js';
 import { createEquipment } from './equipment.js';
 import { createCharacter } from './character.js';
 import { boundsFor, distanceToBox, slide, isFree } from './collision.js';
@@ -10,8 +11,8 @@ import { overviewFrustum } from './overviewCamera.js';
 
 export function createWorld(container, layout, {onNearby,onFrame,onMessage,onSelect}) {
   const scene=new THREE.Scene(); scene.background=new THREE.Color('#bdd2d6');
-  // ?quality=low 이면 처음부터 단순화 모드로 시작합니다.
-  let lowQuality=new URLSearchParams(location.search).get('quality')==='low';
+  // ?quality=low 또는 시작 화면 설정 '낮음'이면 처음부터 단순화 모드로 시작합니다.
+  let lowQuality=startsLowQuality();
   const renderer=new THREE.WebGLRenderer({antialias:!lowQuality,alpha:false});
   renderer.setPixelRatio(lowQuality?1:Math.min(devicePixelRatio,WORLD.pixelRatioCap));
   container.append(renderer.domElement);
