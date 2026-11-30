@@ -95,3 +95,14 @@
 .case-result .num { width: 40px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .case-result .note { color: #6a707c; }
 .case-result ul { padding-left: 18px; line-height: 1.6; }
+
+.reaction { margin: 8px 0 0; padding: 8px 12px; background: #f3f4f8; border-left: 3px solid #8f92d6; border-radius: 0 4px 4px 0; }
+.reaction p { margin: 0; line-height: 1.55; }
+.reaction cite { display: block; margin-top: 4px; font-size: 12px; font-style: normal; color: #6a707c; }
+.reaction-status:empty { display: none; }
+#case-meeting-form input { width: 100%; margin-bottom: 8px; }
+.meeting-round { margin: 12px 0; padding: 12px 14px; background: #fff; border: 1px solid #d5d8de; border-radius: 6px; }
+.meeting-round .statement { margin: 8px 0; line-height: 1.55; }
+.meeting-round .statement strong { margin-right: 6px; }
+.meeting-round .cites { display: block; font-size: 12px; color: #6a707c; }
+.meeting-round .warn { display: block; font-size: 12px; color: #a5402d; }

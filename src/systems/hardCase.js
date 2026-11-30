@@ -2,7 +2,9 @@
 // 사례 내용은 src/data/content/cases/*.json (docs/CONTRACTS.md 3장).
 // 원칙: 정답(trueCause, pointsTo, fixes, good, refutedBy)과 채점은 이 엔진만 안다.
 //       AI·화면에는 플레이어가 확보한 증거와, 조건을 채워 공개된 숨긴 사정만 넘긴다.
-import {getCase} from './caseRegistry.js';
+import {getCase, caseData} from './caseRegistry.js';
+import {validateCaseMeetingAction, validateReactionAction, MEETING_MINUTES} from './caseMeeting.js';
+export {caseData};
 import {rulesFor} from './difficulty.js';
 
 const MAX_SUB_ACTIONS = 400;
@@ -18,7 +20,6 @@ const ENGINE_CHECKS = {
     .map(check => [check, {type: 'incident2-check', equipmentId: 'tester', check}])),
 };
 
-export const caseData = state => (state.case ? getCase(state.case.id) : null);
 
 function requireCase(state) {
   const data = caseData(state);
@@ -117,6 +118,12 @@ export function applyCaseAction(previous, flow, action, ctx, now) {
     const refuted = dep.refutedBy.includes(action.evidenceId);
     c.presented.push({role: dep.role, evidenceId: action.evidenceId, refuted, at: now});
     if (refuted) c.persuaded.push(dep.role);
+  } else if (action.type === 'case-meeting') {
+    expectPhase(c, 'investigate', 'action');
+    c.meetings = [...(c.meetings ?? []), {...validateCaseMeetingAction(previous, action), at: now}];
+    c.minutes += MEETING_MINUTES;
+  } else if (action.type === 'case-reaction') {
+    c.presented[action.index].reaction = validateReactionAction(previous, action);
   } else if (action.type === 'case-judge') {
     expectPhase(c, 'investigate', 'action');
     if (![data.trueCause.id, data.decoyCause.id].includes(action.causeId)) throw new Error('원인을 골라 주세요.');

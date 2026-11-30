@@ -128,13 +128,16 @@ export function sanitizeMeeting(raw,packet){
     return {role,hypothesis:clip(o.hypothesis),basis:valid,inventedBasis:invented,next:clip(o.next),confidence:['low','medium','high'].includes(o.confidence)?(valid.length?o.confidence:'low'):'low'};});
   return {opinions,summary:clip(data.summary)};
 }
-export async function callClaude(packet,{apiKey,model=A.defaultModel,fetchFn=globalThis.fetch}){
+// 공통 호출: 시스템 프롬프트와 사용자 메시지를 보내고 응답 텍스트만 돌려줍니다(회의·책임 공방 회의 공용).
+export async function requestClaude({system,user,apiKey,model=A.defaultModel,fetchFn=globalThis.fetch}){
   const res=await fetchFn(A.apiUrl,{method:'POST',headers:{'content-type':'application/json','x-api-key':apiKey,'anthropic-version':A.apiVersion,'anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model,max_tokens:A.maxTokens,system:systemPromptFor(packet),messages:[{role:'user',content:`증거 패킷:\n${JSON.stringify(packet)}`}]})});
+    body:JSON.stringify({model,max_tokens:A.maxTokens,system,messages:[{role:'user',content:user}]})});
   const body=await res.json().catch(()=>null);
   if(!res.ok)throw new Error(body?.error?.message??`API 오류 (${res.status})`);
-  const text=(body?.content??[]).filter(b=>b.type==='text').map(b=>b.text).join('');
-  return sanitizeMeeting(text,packet);
+  return (body?.content??[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+}
+export async function callClaude(packet,opts){
+  return sanitizeMeeting(await requestClaude({...opts,system:systemPromptFor(packet),user:`증거 패킷:\n${JSON.stringify(packet)}`}),packet);
 }
 // 상태에 기록할 회의 결과 검증(저장 재생 시에도 동일 규칙)
 export function validateMeetingAction(action){
@@ -146,11 +149,11 @@ export function validateMeetingAction(action){
 }
 
 // Gemini API(무료 등급 가능). 키는 헤더로만 보내고 URL·본문에는 넣지 않습니다.
-export async function callGemini(packet,{apiKey,model=A.geminiModel,fetchFn=globalThis.fetch}){
+export async function requestGemini({system,user,apiKey,model=A.geminiModel,fetchFn=globalThis.fetch}){
   const id=String(model).replace(/^models\//,'');
   if(!/^[A-Za-z0-9._-]+$/.test(id))throw new Error('모델 이름 형식이 올바르지 않습니다.');
   const res=await fetchFn(`${A.geminiBase}/models/${id}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},
-    body:JSON.stringify({systemInstruction:{parts:[{text:systemPromptFor(packet)}]},contents:[{role:'user',parts:[{text:`증거 패킷:\n${JSON.stringify(packet)}`}]}],
+    body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:user}]}],
       generationConfig:{responseMimeType:'application/json',maxOutputTokens:A.geminiMaxTokens,temperature:.4}})});
   const body=await res.json().catch(()=>null);
   if(!res.ok)throw new Error(body?.error?.message??`API 오류 (${res.status})`);
@@ -158,7 +161,10 @@ export async function callGemini(packet,{apiKey,model=A.geminiModel,fetchFn=glob
   if(!cand)throw new Error(body?.promptFeedback?.blockReason?`응답 차단: ${body.promptFeedback.blockReason}`:'AI 응답이 비어 있습니다.');
   const text=(cand.content?.parts??[]).filter(p=>typeof p.text==='string'&&!p.thought).map(p=>p.text).join('');
   if(!text)throw new Error(`AI 응답이 비어 있습니다 (${cand.finishReason??'알 수 없음'}).`);
-  return sanitizeMeeting(text,packet);
+  return text;
+}
+export async function callGemini(packet,opts){
+  return sanitizeMeeting(await requestGemini({...opts,system:systemPromptFor(packet),user:`증거 패킷:\n${JSON.stringify(packet)}`}),packet);
 }
 // 이 키로 쓸 수 있는 텍스트 생성 모델 목록(무료 등급에서 열린 모델 확인용)
 export async function listGeminiModels(apiKey,fetchFn=globalThis.fetch){

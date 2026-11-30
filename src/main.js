@@ -99,7 +99,7 @@ function renderView(effect=null){
   }else if(view.type==='case'){
     ui.show('하드 사례','HARD CASE / 트러블슈팅',true);
     ui.content.innerHTML=casePanelHtml(state);
-    bindCase(ui.content,{global});
+    bindCase(ui.content,{global,getState:()=>state});
   }else if(view.type==='tour'){
     ui.show('공정 투어','EASY TOUR / 8대 공정',true);
     const key=`${state.tour?.index??0}:${state.tour?.phase??'explain'}`;if(key!==tourKey){tourKey=key;tourPreview=false;}

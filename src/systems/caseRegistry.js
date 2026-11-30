@@ -7,3 +7,4 @@ export function registerCases(list) {
 }
 export const getCase = id => cases.get(id) ?? null;
 export const listCases = () => [...cases.values()].sort((a, b) => a.id.localeCompare(b.id));
+export const caseData = state => (state.case ? getCase(state.case.id) : null);
