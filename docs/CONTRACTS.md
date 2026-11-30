@@ -304,7 +304,6 @@ npm test                # 전체 테스트 (콘텐츠 검사 포함). main에 �
 | `outOfSpecSteps` | 숫자 | normal, hard | 스펙을 벗어난 채 진행한 공정 수 |
 | `reworkCount` | 숫자 | normal, hard | 포토 재작업 횟수 |
 | `rollbackUsed` | true/false | normal | 다른 공정 되돌리기(1회)를 썼는지 |
-| `measurementsSkipped` | 숫자 | normal, hard | 계측을 건너뛰고 서명하려 한 횟수 |
 | `evidenceCount` | 숫자 | hard | 확보한 증거 수 |
 | `investigationCount` | 숫자 | hard | 실행한 조사 수 |
 | `investigationMinutes` | 숫자 | hard | 조사에 쓴 가상 시간(분) |
@@ -330,5 +329,5 @@ npm test                # 전체 테스트 (콘텐츠 검사 포함). main에 �
 
 | 날짜 | 버전 | 내용 |
 |---|---|---|
-| 2026-11-30 | 1 (보완) | 사례 증거에 `pointsTo` 필수 추가 (근거 강도·조사 효율 채점용). 사례 파일이 아직 없을 때 추가 |
+| 2026-11-30 | 1 (보완) | 지표 `measurementsSkipped` 삭제(실패한 시도는 기록되지 않아 계산 불가). 사례 증거에 `pointsTo` 필수 추가 (근거 강도·조사 효율 채점용). 사례 파일이 아직 없을 때 추가 |
 | 2026-11-29 | 1 | 최초 확정. 초안 대비 변경: 모든 파일을 `{version, ...}` 객체로 감쌈, easy_steps에 `id`·`title`·`tryChange.operationId` 추가, 원인을 `{id,label,detail}` 객체로 정함, 사례에 `engineCheck`·`engineDisposition`(기존 INCIDENT 연결) 추가, `hidden`은 부서당 객체 1개 또는 `null`, 디브리핑 규칙에 `kind`·`modes`·`priority` 추가 |
