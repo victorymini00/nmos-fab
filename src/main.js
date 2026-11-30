@@ -28,6 +28,9 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './ui/styles.css';
 import './ui/startScreen.css';
 import './ui/tourPanel.css';
+import './ui/casePanel.css';
+import './ui/caseLoader.js';
+import {casePanelHtml,bindCase} from './ui/casePanel.js';
 import {tourView,bindTour} from './ui/tourPanel.js';
 
 const root=document.querySelector('#app');
@@ -93,6 +96,10 @@ function renderView(effect=null){
     ui.show('운영 패널',`OPERATIONS / ${state.campaign?state.campaign.orderId:'자유 실습'}`,true);
     ui.content.innerHTML=opsView(state,flow,Date.now());
     bindOps(ui.content,{global,act:()=>{},newCampaignLot});
+  }else if(view.type==='case'){
+    ui.show('하드 사례','HARD CASE / 트러블슈팅',true);
+    ui.content.innerHTML=casePanelHtml(state);
+    bindCase(ui.content,{global});
   }else if(view.type==='tour'){
     ui.show('공정 투어','EASY TOUR / 8대 공정',true);
     const key=`${state.tour?.index??0}:${state.tour?.phase??'explain'}`;if(key!==tourKey){tourKey=key;tourPreview=false;}
@@ -161,7 +168,7 @@ function startWorld(){
     refresh();ui.saved(persistence.save());if(loaded.notice)ui.message(loaded.notice);
     window.addEventListener('keydown',e=>{
       if(e.repeat||e.target.matches('input,select,textarea')||ui.isOpen||startScreen.isOpen)return;
-      if(e.code==='KeyV')toggleMode();if(e.code==='KeyE')interact();if(e.code==='KeyR')open('runsheet');if(e.code==='KeyC')open('section');if(e.code==='KeyL')open('lab');if(e.code==='KeyO')open('ops');if(e.code==='KeyT'&&rulesFor(state).tour.enabled)open('tour');
+      if(e.code==='KeyV')toggleMode();if(e.code==='KeyE')interact();if(e.code==='KeyR')open('runsheet');if(e.code==='KeyC')open('section');if(e.code==='KeyL')open('lab');if(e.code==='KeyO')open('ops');if(e.code==='KeyT'&&rulesFor(state).tour.enabled)open('tour');if(e.code==='KeyH'&&rulesFor(state).cases.enabled)open('case');
     });
     return true;
   }catch(error){console.error(error);const el=document.createElement('div');el.className='fatal';el.textContent='3D 화면을 시작하지 못했습니다. WebGL 2 지원과 브라우저 하드웨어 가속을 확인해 주세요.';root.append(el);return false;}
@@ -172,6 +179,7 @@ function enterGame(){
   if(!badge)badge=mountModeBadge(root,{getState:()=>state,onMenu:()=>{if(ui.isOpen)return;world?.setPaused(true);startScreen.show();}});
   badge.refresh();
   if(rulesFor(state).tour.enabled)open('tour');
+  if(rulesFor(state).cases.enabled)open('case');
 }
 const startScreen=mountStartScreen(root,{getState:()=>state,flow,handlers:{
   onResume:()=>enterGame(),

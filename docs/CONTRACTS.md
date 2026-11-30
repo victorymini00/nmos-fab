@@ -176,7 +176,7 @@ npm test                # 전체 테스트 (콘텐츠 검사 포함). main에 �
   "decoyCause": {"id": "overrun", "label": "짧은 이름", "detail": "설명"},
   "investigations": [
     {"id": "reference-check", "label": "기준 시료 측정", "minutes": 20, "cost": 50, "engineCheck": "reference",
-     "evidence": {"id": "ref-reads-thick", "text": "조사로 알게 되는 사실"}}
+     "evidence": {"id": "ref-reads-thick", "text": "조사로 알게 되는 사실", "pointsTo": "bias"}}
   ],
   "departments": [
     {"role": "MET", "claim": "처음 주장",
@@ -226,6 +226,7 @@ npm test                # 전체 테스트 (콘텐츠 검사 포함). main에 �
 | `engineCheck` | | 위 표의 검사 id | `baseIncident` 사례에서 기존 엔진 검사를 실제로 실행할 때. 화면의 측정 수치는 엔진이 만들고, `evidence.text`는 그 해석 문장으로 보인다. **엔진 결과와 모순되지 않게** 쓴다 |
 | `evidence.id` | ✓ | id | 증거 id. 사례 전체에서 중복 금지 (`refutedBy`가 가리킴) |
 | `evidence.text` | ✓ | 문자열 | 조사로 알게 되는 사실. 결론("그러므로 계측기 문제다")이 아니라 관찰 사실만 쓴다 |
+| `evidence.pointsTo` | ✓ | 원인 id 또는 `null` | 이 증거가 어느 원인 쪽을 가리키는지(가짜 원인을 배제하는 증거는 참 원인 쪽). 판단에 도움이 안 되는 증거는 `null`. 엔진이 근거 강도·조사 효율 채점에 쓰고, 플레이어와 AI에게는 보이지 않는다. 참 원인을 가리키는 증거가 하나 이상 있어야 한다 |
 
 조사 하나는 증거 하나를 준다. 아무것도 알려주지 않는 조사도 "특이 사항 없음" 같은 증거 문장을 갖는다.
 
@@ -329,4 +330,5 @@ npm test                # 전체 테스트 (콘텐츠 검사 포함). main에 �
 
 | 날짜 | 버전 | 내용 |
 |---|---|---|
+| 2026-11-30 | 1 (보완) | 사례 증거에 `pointsTo` 필수 추가 (근거 강도·조사 효율 채점용). 사례 파일이 아직 없을 때 추가 |
 | 2026-11-29 | 1 | 최초 확정. 초안 대비 변경: 모든 파일을 `{version, ...}` 객체로 감쌈, easy_steps에 `id`·`title`·`tryChange.operationId` 추가, 원인을 `{id,label,detail}` 객체로 정함, 사례에 `engineCheck`·`engineDisposition`(기존 INCIDENT 연결) 추가, `hidden`은 부서당 객체 1개 또는 `null`, 디브리핑 규칙에 `kind`·`modes`·`priority` 추가 |

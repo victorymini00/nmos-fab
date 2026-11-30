@@ -320,14 +320,20 @@ export function validateCase(data, file = 'case.json') {
         if (!base) r.error(`${p}.engineCheck`, 'baseIncident가 있는 사례에서만 쓸 수 있습니다');
         else if (!base.checks.includes(inv.engineCheck)) r.error(`${p}.engineCheck`, `${data.baseIncident} 엔진 검사 id여야 합니다: ${base.checks.join(', ')} (현재: ${show(inv.engineCheck)})`);
       }
-      if (checkKeys(r, `${p}.evidence`, inv.evidence, ['id', 'text'])) {
+      if (checkKeys(r, `${p}.evidence`, inv.evidence, ['id', 'text', 'pointsTo'])) {
         checkId(r, `${p}.evidence.id`, inv.evidence.id);
         checkText(r, `${p}.evidence.text`, inv.evidence.text);
+        if (inv.evidence.pointsTo !== null && !causeIds.has(inv.evidence.pointsTo)) {
+          r.error(`${p}.evidence.pointsTo`, `trueCause/decoyCause의 id 또는 null이어야 합니다 (현재: ${show(inv.evidence.pointsTo)})`);
+        }
         if (evidenceIds.has(inv.evidence.id)) r.error(`${p}.evidence.id`, `증거 id "${inv.evidence.id}"가 중복됩니다`);
         evidenceIds.add(inv.evidence.id);
       }
     });
     for (const id of checkUniqueIds(r, 'investigations', data.investigations)) investigationIds.add(id);
+    if (isObject(data.trueCause) && !data.investigations.some(inv => inv?.evidence?.pointsTo === data.trueCause.id)) {
+      r.error('investigations', '참 원인을 가리키는 증거(evidence.pointsTo = trueCause.id)가 하나도 없습니다');
+    }
   }
 
   // 부서

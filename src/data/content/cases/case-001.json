@@ -24,7 +24,8 @@
       "engineCheck": "reference",
       "evidence": {
         "id": "ref-reads-thick",
-        "text": "두께를 이미 알고 있는 기준 시료도 공칭값보다 두껍게 측정되었다."
+        "text": "두께를 이미 알고 있는 기준 시료도 공칭값보다 두껍게 측정되었다.",
+        "pointsTo": "bias"
       }
     },
     {
@@ -35,7 +36,20 @@
       "engineCheck": "log",
       "evidence": {
         "id": "log-normal",
-        "text": "산화로 로그상 온도·시간·분위기가 모두 레시피대로였다."
+        "text": "산화로 로그상 온도·시간·분위기가 모두 레시피대로였다.",
+        "pointsTo": "bias"
+      }
+    },
+    {
+      "id": "five-point-map",
+      "label": "5점 두께 재측정",
+      "minutes": 15,
+      "cost": 30,
+      "engineCheck": "map",
+      "evidence": {
+        "id": "map-uniform",
+        "text": "웨이퍼 5개 지점이 모두 비슷하게 두껍게 측정되었다. 특정 위치만 튀는 모양은 아니다.",
+        "pointsTo": null
       }
     }
   ],
