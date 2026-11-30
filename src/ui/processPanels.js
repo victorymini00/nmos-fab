@@ -1,3 +1,4 @@
+import {rulesFor} from '../systems/difficulty.js';
 import {OXIDATION as C,PHOTO as P,ETCH as E} from '../constants.js';
 import {currentTask,latestRecord,targetThickness,operations,recommendedEtchMinutes,recommendedPatternEtchMinutes,canRestartPhoto} from '../systems/runsheet.js';
 import {fabricationSummary,fabricationDetails,depositionExplanation,fabricationSection} from './fabricationPanels.js';
@@ -32,10 +33,17 @@ export function resultSummary(result){
   if(result.hmds!==undefined)return `HMDS ${result.hmds?'처리':'생략'} · 접착 지수 ${result.adhesion}`;
   return result.penaltyPoints?`재작업 감점 예약 ${result.penaltyPoints}점`:'입고·RCA 세정 완료';
 }
-function parameters(op,state){return op.parameters.filter(p=>!['offsetXUm','offsetYUm','rotationDeg'].includes(p.key)).map(p=>{
+// 레시피 입력칸. 모드 규칙 recipe.prefill(정답값/빈칸), recipe.locked(정답 고정)을 따릅니다.
+function parameters(op,state){const {prefill,locked}=rulesFor(state).recipe;return op.parameters.filter(p=>!['offsetXUm','offsetYUm','rotationDeg'].includes(p.key)).map(p=>{
   const value=op.modelId==='boe'&&p.key==='minutes'?Math.max(.01,recommendedEtchMinutes(state)-(state.etch?.totalMinutes??0)).toFixed(2):p.target;
-  const actual=op.modelId==='pattern-etch'&&p.key==='minutes'?recommendedPatternEtchMinutes(state,op).toFixed(3):value;
-  return `<label>${esc(p.label)} ${esc(p.unit)}${p.options?`<select name="${esc(p.key)}">${p.options.map(v=>`<option value="${esc(v)}" ${v===actual?'selected':''}>${esc(display(v))}</option>`).join('')}</select>`:`<input name="${esc(p.key)}" type="number" step="any" min="${p.min}" max="${p.max}" value="${actual}" required>`}</label>`;
+  const suggested=op.modelId==='pattern-etch'&&p.key==='minutes'?recommendedPatternEtchMinutes(state,op).toFixed(3):value;
+  const actual=prefill==='blank'&&!locked?'':suggested;
+  if(p.options){
+    const options=locked?p.options.filter(v=>v===actual):p.options;
+    const placeholder=actual===''?'<option value="" disabled selected>선택</option>':'';
+    return `<label>${esc(p.label)} ${esc(p.unit)}<select name="${esc(p.key)}" required>${placeholder}${options.map(v=>`<option value="${esc(v)}" ${v===actual?'selected':''}>${esc(display(v))}</option>`).join('')}</select></label>`;
+  }
+  return `<label>${esc(p.label)} ${esc(p.unit)}<input name="${esc(p.key)}" type="number" step="any" min="${p.min}" max="${p.max}" value="${actual}" ${actual===''?'placeholder="직접 입력"':''} ${locked?'readonly':''} required></label>`;
 }).join('');}
 function alignmentGame(){const a=P.initialAlignment;return `<section class="alignment-game"><h3>마스크 정렬</h3><p class="muted">기준 십자(청록)와 마스크 십자(자주)를 맞추세요. 보드를 클릭하고 방향키로 이동, Q/E로 회전합니다.</p><div id="alignment-board" tabindex="0" role="group" aria-label="마스크 정렬 보드"><div class="wafer-mark">＋</div><div id="mask-overlay"><span>＋</span><div class="mask-window"></div></div></div><div class="form-grid">${[['offsetXUm','X 이동',a.offsetXUm,-P.maxOffsetUm,P.maxOffsetUm,P.alignmentStepUm],['offsetYUm','Y 이동',a.offsetYUm,-P.maxOffsetUm,P.maxOffsetUm,P.alignmentStepUm],['rotationDeg','회전',a.rotationDeg,-P.maxRotationDeg,P.maxRotationDeg,P.rotationStepDeg]].map(([key,label,value,min,max,step])=>`<label>${label}<input type="range" name="${key}" min="${min}" max="${max}" step="${step}" value="${value}"></label>`).join('')}</div><p id="alignment-status" aria-live="polite"></p></section>`;}
 export function equipmentPanel(e,state,flow){

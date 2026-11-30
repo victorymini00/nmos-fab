@@ -8,7 +8,7 @@ import {DEPOSITION as D,ADVISOR,INCIDENT2} from '../constants.js';
 import {validateMeetingAction} from './advisor.js';
 import * as Q2 from './incident002.js';
 import {startCampaign,performMaintenance,campaignSignGate,closeCampaign,evaluateCampaign} from './campaign.js';
-import {MODES} from './difficulty.js';
+import {MODES,rulesFor,withinLimit} from './difficulty.js';
 import {startIncident,applyOxidationFault,afterMeasurement,holdLot,onReferenceCheck,inspectLog,diagnose,changeDisposition,signGate} from './incidents.js';
 export function createLot(){return {version:STORAGE.version,lotId:'NMOS-001',cursor:0,oxideNm:C.initialOxideNm,activeOxideNm:C.initialOxideNm,fieldOxideNm:C.initialOxideNm,gateOxideNm:null,screenOxideNm:null,films:{},geometry:{},patterns:{},implant:null,anneal:null,contacts:null,electrical:null,prNm:0,photo:null,etch:null,penaltyPoints:0,reworkCount:0,cleaned:false,records:[],nextRecord:1,metrology:createMetrologyState(),incident:null,campaign:null};}
 export function operations(flow){return flow.stages.flatMap(stage=>stage.operations.map(operation=>({stage,operation})));}
@@ -18,9 +18,20 @@ export function targetThickness(operation){const values=Object.fromEntries(opera
 export function nextEquipment(state,flow){const task=currentTask(state,flow);if(!task)return null;const r=latestRecord(state,flow);if(r?.measurement&&!r.measurement.pass&&!task.operation.acceptDefects)return task.operation.equipmentId;return r&&task.operation.measurementRequired?task.operation.measurementEquipmentId:task.operation.equipmentId;}
 export function recommendedEtchMinutes(state){return (state.photo?.referenceOxideNm??state.fieldOxideNm)/E.oxideRateNmPerMinute*(1+E.overetchFraction);}
 export function recommendedPatternEtchMinutes(state,op){return Math.max(.01,(state.photo?.referenceFilmMaxNm??0)/PE[op.material].rate*(1+PE.overetchFraction)-(state.etch?.totalMinutes??0));}
-export function canRestartPhoto(state,flow){const t=currentTask(state,flow);return !!(t&&state.photo&&!state.etch&&t.stage.number>=2&&(!t.operation.photoGroup||t.operation.photoGroup===state.photo.group));}
+export const photoRestarts=state=>state.records.filter(r=>r.operationId==='photo-rework').length;
+export function canRestartPhoto(state,flow){const t=currentTask(state,flow);return withinLimit(rulesFor(state).rework.photoRestartLimit,photoRestarts(state))&&!!(t&&state.photo&&!state.etch&&t.stage.number>=2&&(!t.operation.photoGroup||t.operation.photoGroup===state.photo.group));}
 export function evaluateMeasurement(value,operation,input){const target=targetThickness(operation),deviation=(value-target)/target;return {targetNm:target,deviation,pass:Math.abs(deviation)<=operation.thicknessToleranceFraction&&input.ambient===operation.parameters.find(p=>p.key==='ambient').target};}
-export function applyAction(previous,flow,action,now=new Date().toISOString()) {
+// 모든 동작 뒤에 모드 규칙에 따른 후처리(자동 HOLD)를 붙입니다. 저장 재생 때도 같은 결과가 나옵니다.
+export function applyAction(previous,flow,action,now=new Date().toISOString()){
+  const state=applyActionCore(previous,flow,action,now);
+  if(rulesFor(state).hold.autoOnFail&&state.incident?.phase==='alarm'){
+    holdLot(state);
+    const task=currentTask(state,flow);
+    state.records.push({id:state.nextRecord++,stageNumber:task?.stage.number??12,stageTitle:'Lot 자동 HOLD',operationId:'incident-hold',equipmentId:'metrology',input:{},result:{kind:'incident-hold',auto:true},executedAt:now,measurement:null,signature:null,autoCompleted:true,superseded:false});
+  }
+  return state;
+}
+function applyActionCore(previous,flow,action,now) {
   const state=structuredClone(previous),task=currentTask(state,flow);
   // 모드 선택: 새 Lot의 첫 이벤트로만 기록합니다. 모드가 없는 Lot(기존 저장 데이터)은 기존 동작(difficulty.json defaults).
   if(action.type==='set-mode'){
@@ -28,6 +39,7 @@ export function applyAction(previous,flow,action,now=new Date().toISOString()) {
     if(state.mode||state.records.length||state.incident||state.campaign)throw new Error('모드는 새 Lot을 시작할 때만 고를 수 있습니다.');
     state.mode=action.mode;return state;
   }
+  if(action.type==='rollback'){rollbackTo(state,flow,action.stageId,now);return state;}
   // 운영 캠페인: 종료된 Lot은 더 진행하지 않음. 시작·종료 기록은 서명 완료 후에도 가능해야 해서 먼저 처리.
   if(state.campaign?.phase==='closed')throw new Error('캠페인이 끝난 Lot이에요. Runsheet에서 새 Lot을 시작하세요.');
   const campaignRecord=(title,operationId,result)=>state.records.push({id:state.nextRecord++,stageNumber:task?.stage.number??12,stageTitle:title,operationId,equipmentId:'ops',input:{},result,executedAt:now,measurement:null,signature:null,autoCompleted:true,superseded:false});
@@ -71,6 +83,8 @@ export function applyAction(previous,flow,action,now=new Date().toISOString()) {
   }else if(action.type==='execute'){
     if(action.equipmentId!==op.equipmentId)throw new Error('현재 공정에 지정된 장비를 사용하세요.');
     const retest=op.modelId==='electrical'&&!!record&&Q2.canRetest(state);
+    if(record&&!retest&&!rulesFor(state).rework.sameOperation)throw new Error('이 모드에서는 같은 공정을 다시 실행할 수 없습니다.');
+    saveCheckpoint(state,stage,op);
     if(record&&!op.measurementRequired&&!retest)throw new Error('이미 실행했습니다. 확인 서명을 완료하세요.');
     if(record&&!record.measurement)throw new Error('이전 공정 결과를 먼저 측정한 뒤 재작업하세요.');
     if(record&&!retest&&!['deal-grove','boe','gate-oxide','deposit','pattern-etch'].includes(op.modelId))throw new Error('중복 실행할 수 없습니다. 포토 공정은 코터에서 재작업을 시작하세요.');
@@ -185,4 +199,40 @@ export function applyAction(previous,flow,action,now=new Date().toISOString()) {
     record.signature={name,signedAt:now,acknowledgedDefects:!!action.acknowledgeDefects};state.cursor++;
   }else throw new Error('지원하지 않는 동작입니다.');
   return state;
+}
+
+// ---- 다른 공정 되돌리기 (모드 규칙 rework.rollbackLimit) ----
+// 단계의 첫 공정을 처음 실행하기 직전 상태를 저장해 두고, 되돌리기 때 웨이퍼 상태만 복원합니다.
+// 장비 상태(계측 드리프트·교정), 감점, 재작업 수, 기록 이력은 되돌리지 않습니다(기록은 superseded 표시).
+const ROLLBACK_KEEP=['records','nextRecord','penaltyPoints','reworkCount','metrology','mode','checkpoints','rollbacks'];
+const rollbackEnabled=state=>rulesFor(state).rework.rollbackLimit!==0;
+function saveCheckpoint(state,stage,op){
+  if(!rollbackEnabled(state)||state.incident||state.campaign||stage.operations[0].id!==op.id)return;
+  state.checkpoints??={};
+  if(state.checkpoints[stage.id])return;
+  const {checkpoints,...snapshot}=state;
+  state.checkpoints[stage.id]=structuredClone(snapshot);
+}
+export function rollbackOptions(state,flow){
+  const limit=rulesFor(state).rework.rollbackLimit,used=state.rollbacks??0;
+  const base={limit,used,remaining:limit===null?null:Math.max(0,limit-used),stages:[]};
+  if(limit===0)return {...base,reason:'이 모드에서는 되돌리기를 쓸 수 없습니다.'};
+  if(state.incident||state.campaign)return {...base,reason:'돌발 상황 퀘스트·운영 캠페인 Lot에서는 되돌리기를 쓸 수 없습니다.'};
+  if(!withinLimit(limit,used))return {...base,reason:'되돌리기 횟수를 모두 썼습니다.'};
+  const task=currentTask(state,flow),current=task?task.stage.number:Infinity;
+  const stages=flow.stages.filter(st=>state.checkpoints?.[st.id]&&st.number<current).map(st=>({id:st.id,number:st.number,title:st.title}));
+  return {...base,stages,reason:stages.length?null:'되돌아갈 수 있는 완료된 단계가 아직 없습니다.'};
+}
+function rollbackTo(state,flow,stageId,now){
+  const options=rollbackOptions(state,flow);
+  if(options.reason)throw new Error(options.reason);
+  const stage=options.stages.find(st=>st.id===stageId);
+  if(!stage)throw new Error('되돌아갈 수 없는 단계입니다.');
+  const snapshot=state.checkpoints[stageId],kept=Object.fromEntries(ROLLBACK_KEEP.map(k=>[k,state[k]]));
+  for(const k of Object.keys(state))delete state[k];
+  Object.assign(state,structuredClone(snapshot),kept);
+  for(const r of state.records)if(r.id>=snapshot.nextRecord)r.superseded=true;
+  for(const st of flow.stages)if(st.number>stage.number)delete state.checkpoints[st.id];
+  state.rollbacks=(state.rollbacks??0)+1;state.reworkCount++;state.penaltyPoints+=P.reworkPenalty;
+  state.records.push({id:state.nextRecord++,stageNumber:stage.number,stageTitle:`되돌리기: ${stage.number}단계 ${stage.title}부터 다시`,operationId:'rollback',equipmentId:'hud',input:{stageId},result:{kind:'rollback',penaltyPoints:P.reworkPenalty},executedAt:now,measurement:null,signature:null,autoCompleted:true,superseded:false});
 }
