@@ -22,6 +22,8 @@ import {overviewPanel,overviewState,STATUS_TEXT} from './ui/worldOverview.js';
 import {machineIllustration,bindMachineIllustration} from './ui/machineIllustration.js';
 import {opsView,opsHud,bindOps,maintenanceSection,campaignStartSection} from './ui/opsPanel.js';
 import {mountStartScreen,mountModeBadge} from './ui/startScreen.js';
+import {rulesFor} from './systems/difficulty.js';
+import {rollbackSection,bindRollback} from './ui/rollbackPanel.js';
 import './ui/styles.css';
 import './ui/startScreen.css';
 
@@ -76,7 +78,7 @@ function renderView(effect=null){
     bindIncident002(ui.content,{global,act});
     bindAdvisor(ui.content,{global,getState:()=>state,rerender:renderView,flow});
     bindOps(ui.content,{global,act,newCampaignLot});
-    bindAlignment(ui.content);
+    bindAlignment(ui.content,rulesFor(state).alignment);
     const operation=currentTask(state,flow)?.operation;
     if(operation?.modelId==='deposit')bindDeposition(ui.content,state,operation);
     ui.content.querySelector('#process-form')?.addEventListener('submit',event=>{event.preventDefault();const data=new FormData(event.currentTarget),op=currentTask(state,flow).operation;const input=Object.fromEntries(op.parameters.map(p=>[p.key,p.options?data.get(p.key):Number(data.get(p.key))]));act({type:'execute',input});});
@@ -95,6 +97,8 @@ function renderView(effect=null){
   }else if(view.type==='runsheet'){
     ui.show('Lot 공정 지시서','RUNSHEET / NMOS-001',true);
     ui.content.innerHTML=signedElectrical(state)?`${exportToolbar(state)}<p>최종 ${state.electrical.grade} 등급 / ${state.electrical.score}점 · 전체 ${state.records.length}개 기록</p>${reportTable(state,flow,layout)}<details><summary>새 Lot 시작</summary><p>현재 Lot을 초기화하고 세정부터 시작합니다.</p><button id="new-lot" class="secondary">새 Lot 시작</button></details>${campaignStartSection(state)}<section class="incident armed"><div class="incident-head"><span>FAB INCIDENT</span><strong>돌발 상황 퀘스트</strong></div>${questStartForm()}</section>${experimentPanel()}<p><button id="open-lab" class="primary">공정 개선 실험실 열기 <kbd>L</kbd></button> <button id="open-ops" class="secondary">운영 패널 <kbd>O</kbd></button></p>`:runsheetPanel(state,flow,layout);
+    if(!signedElectrical(state))ui.content.insertAdjacentHTML('beforeend',rollbackSection(state,flow));
+    bindRollback(ui.content,global);
     bindReportExport(ui.content,state,flow,layout);
     ui.content.querySelector('#quest-start')?.addEventListener('submit',e=>{e.preventDefault();newIncidentLot(readQuestStart(e.currentTarget));});
     bindExperiment(ui.content,renderView);
