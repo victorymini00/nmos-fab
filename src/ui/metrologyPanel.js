@@ -7,7 +7,7 @@ const n=v=>Number(v).toFixed(1);
 const POS={'중앙':[100,100],'북':[100,42],'동':[158,100],'남':[100,158],'서':[42,100]};
 export function waferMap(measurement,selectable=false){
   const values=Object.fromEntries((measurement?.observed??[]).map(o=>[o.name,o.valueNm]));
-  return `<svg class="wafer-map" viewBox="0 0 200 200" role="img" aria-label="웨이퍼 측정 지점 지도"><circle cx="100" cy="100" r="88" fill="#e9f1f3" stroke="#8aa9b0" stroke-width="2"/><path d="M92 188h16" stroke="#8aa9b0" stroke-width="4"/>${SITE_NAMES.map(name=>{const [x,y]=POS[name],v=values[name];
+  return `<svg class="wafer-map" viewBox="0 0 200 200" role="img" aria-label="웨이퍼 측정 지점 지도"><circle cx="100" cy="100" r="88" fill="#ecedf0" stroke="#949aa6" stroke-width="2"/><path d="M92 188h16" stroke="#949aa6" stroke-width="4"/>${SITE_NAMES.map(name=>{const [x,y]=POS[name],v=values[name];
     return `<g class="site${v!==undefined?' measured':''}" data-site="${name}"${selectable?' tabindex="0" role="checkbox" aria-checked="true"':''}><circle cx="${x}" cy="${y}" r="19"/><text x="${x}" y="${y-2}" text-anchor="middle">${name}</text><text x="${x}" y="${y+11}" text-anchor="middle" class="v">${v!==undefined?n(v):'—'}</text></g>`;}).join('')}</svg>`;
 }
 export function toolStatus(state){

@@ -10,7 +10,7 @@ import { findPath } from './navigation.js';
 import { overviewFrustum } from './overviewCamera.js';
 
 export function createWorld(container, layout, {onNearby,onFrame,onMessage,onSelect}) {
-  const scene=new THREE.Scene(); scene.background=new THREE.Color('#bdd2d6');
+  const scene=new THREE.Scene(); scene.background=new THREE.Color('#d9dce3');
   // ?quality=low 또는 시작 화면 설정 '낮음'이면 처음부터 단순화 모드로 시작합니다.
   let lowQuality=startsLowQuality();
   const renderer=new THREE.WebGLRenderer({antialias:!lowQuality,alpha:false});
@@ -18,17 +18,17 @@ export function createWorld(container, layout, {onNearby,onFrame,onMessage,onSel
   container.append(renderer.domElement);
   renderer.domElement.setAttribute('aria-label','3D 클린룸. WASD 또는 방향키로 이동하고 E키로 장비를 엽니다.');
   const camera=new THREE.OrthographicCamera(-10,10,10,-10,.1,120);
-  scene.add(new THREE.HemisphereLight(0xffffff,0x749496,2.1));
+  scene.add(new THREE.HemisphereLight(0xffffff,0x7d828d,2.1));
   const light=new THREE.DirectionalLight(0xffffff,2.4);light.position.set(-10,20,10);scene.add(light);
   const mesh=(geometry,color,x,y,z)=>{const m=new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({color}));m.position.set(x,y,z);scene.add(m);return m;};
   const {width,depth,wallHeight}=layout.room;
-  const floor=mesh(new THREE.PlaneGeometry(width,depth),0xdce7e8,0,0,0);floor.rotation.x=-Math.PI/2;
-  const grid=new THREE.GridHelper(Math.max(width,depth),Math.max(width,depth),0xa9c0c4,0xc3d4d6);grid.position.y=.006;scene.add(grid);
+  const floor=mesh(new THREE.PlaneGeometry(width,depth),0xdfe1e5,0,0,0);floor.rotation.x=-Math.PI/2;
+  const grid=new THREE.GridHelper(Math.max(width,depth),Math.max(width,depth),0xb0b4bd,0xc8cbd1);grid.position.y=.006;scene.add(grid);
   // Rear walls full-height; front walls low to keep the fixed camera view readable.
-  mesh(new THREE.BoxGeometry(width,.9,.25),0xe8eff0,0,.45,-depth/2);
-  mesh(new THREE.BoxGeometry(.25,.9,depth),0xd2e0e3,-width/2,.45,0);
-  mesh(new THREE.BoxGeometry(width,.35,.25),0xa4bfc5,0,.175,depth/2);
-  mesh(new THREE.BoxGeometry(.25,.35,depth),0xa4bfc5,width/2,.175,0);
+  mesh(new THREE.BoxGeometry(width,.9,.25),0xeaebee,0,.45,-depth/2);
+  mesh(new THREE.BoxGeometry(.25,.9,depth),0xd7d9de,-width/2,.45,0);
+  mesh(new THREE.BoxGeometry(width,.35,.25),0xadb2bc,0,.175,depth/2);
+  mesh(new THREE.BoxGeometry(.25,.35,depth),0xadb2bc,width/2,.175,0);
   for(const zone of layout.zones){const p=mesh(new THREE.PlaneGeometry(...zone.size),zone.color,zone.position[0],.012,zone.position[1]);p.rotation.x=-Math.PI/2;}
   addZoneDecals(scene,layout);
   const equipmentRoots=layout.equipment.map(createEquipment);
@@ -42,9 +42,9 @@ export function createWorld(container, layout, {onNearby,onFrame,onMessage,onSel
   function simplify(reason){lowQuality=true;renderer.setPixelRatio(1);grid.visible=false;if(photoLighting)photoLighting.lamp.visible=false;resize();if(reason)onMessage(reason);}
   const boxes=layout.equipment.map(e=>boundsFor(e));
   const player=createCharacter();player.position.set(layout.spawn[0],0,layout.spawn[1]);scene.add(player);
-  const marker=new THREE.Mesh(new THREE.RingGeometry(.3,.4,24),new THREE.MeshBasicMaterial({color:0x078d86,side:THREE.DoubleSide}));marker.rotation.x=-Math.PI/2;marker.position.y=.04;marker.visible=false;scene.add(marker);
-  const highlight=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x0fa797,transparent:true,opacity:.22,depthWrite:false}));highlight.rotation.x=-Math.PI/2;highlight.position.y=.03;highlight.visible=false;scene.add(highlight);
-  const guidance=new THREE.Mesh(new THREE.RingGeometry(1,1.12,32),new THREE.MeshBasicMaterial({color:0x008d83,side:THREE.DoubleSide}));
+  const marker=new THREE.Mesh(new THREE.RingGeometry(.3,.4,24),new THREE.MeshBasicMaterial({color:0x292c6b,side:THREE.DoubleSide}));marker.rotation.x=-Math.PI/2;marker.position.y=.04;marker.visible=false;scene.add(marker);
+  const highlight=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x323684,transparent:true,opacity:.22,depthWrite:false}));highlight.rotation.x=-Math.PI/2;highlight.position.y=.03;highlight.visible=false;scene.add(highlight);
+  const guidance=new THREE.Mesh(new THREE.RingGeometry(1,1.12,32),new THREE.MeshBasicMaterial({color:0x272a66,side:THREE.DoubleSide}));
   guidance.rotation.x=-Math.PI/2;guidance.position.y=.035;guidance.visible=false;scene.add(guidance);
   let paused=false,path=[],nearby=null,last=performance.now(),disposed=false,mode='engineer',transition=false;
   let span=WORLD.cameraSpan;

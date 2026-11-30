@@ -34,22 +34,22 @@ const anchor={coater:[1154,447,96,17],aligner:[1145,486,100,20],etcher:[1158,466
 function realisticDrawing(e){
   const url=equipmentArtwork[e.kind]??equipmentArtwork.coater,[x,y,rx,ry]=anchor[e.kind]??anchor.coater;
   return `<svg class="realistic-art" viewBox="0 0 1536 1024" preserveAspectRatio="xMidYMid slice" role="img" aria-label="방진복 엔지니어가 ${esc(e.name)}의 터치스크린을 조작하는 사실적인 클린룸 일러스트">
-    <defs><radialGradient id="real-wafer"><stop stop-color="#bfc3d2"/><stop offset=".5" stop-color="#737a93"/><stop offset=".85" stop-color="#5d627c"/><stop offset="1" stop-color="#c1cbd5"/></radialGradient><linearGradient id="real-reflection"><stop stop-color="#cfdcf4" stop-opacity="0"/><stop offset=".45" stop-color="#c4a7df" stop-opacity=".7"/><stop offset=".6" stop-color="#e7ecff" stop-opacity=".85"/><stop offset="1" stop-color="#bdd8e2" stop-opacity="0"/></linearGradient><clipPath id="real-wafer-clip"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/></clipPath><clipPath id="real-window"><rect x="825" y="328" width="502" height="205" rx="14"/></clipPath></defs>
+    <defs><radialGradient id="real-wafer"><stop stop-color="#bfc3d2"/><stop offset=".5" stop-color="#737a93"/><stop offset=".85" stop-color="#5d627c"/><stop offset="1" stop-color="#c1cbd5"/></radialGradient><linearGradient id="real-reflection"><stop stop-color="#cfdcf4" stop-opacity="0"/><stop offset=".45" stop-color="#c4a7df" stop-opacity=".7"/><stop offset=".6" stop-color="#e7ecff" stop-opacity=".85"/><stop offset="1" stop-color="#c3c4dc" stop-opacity="0"/></linearGradient><clipPath id="real-wafer-clip"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/></clipPath><clipPath id="real-window"><rect x="825" y="328" width="502" height="205" rx="14"/></clipPath></defs>
     <image class="equipment-art-image" href="${esc(url)}" width="1536" height="1024"/>
     <g class="real-process" clip-path="url(#real-window)">
       <ellipse class="real-active-wafer" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#real-wafer)" stroke="#d5dbe7" stroke-width="2"/>
       <g clip-path="url(#real-wafer-clip)"><g class="real-rotor" style="transform-origin:${x}px ${y}px"><rect x="${x-180}" y="${y-180}" width="360" height="360" fill="url(#real-reflection)"/><path d="M${x-110} ${y}h220M${x} ${y-110}v220" stroke="#a0a9bd" stroke-width="2" opacity=".35"/></g></g>
       <ellipse class="real-heat" cx="${x}" cy="${y-40}" rx="200" ry="115" fill="#e6a35a"/>
       <path class="real-liquid" d="M${x} ${y-85}v70" stroke="#d8c8f2" stroke-width="5" stroke-dasharray="5 8"/>
-      <g class="real-mask"><rect x="${x-103}" y="${y-57}" width="206" height="35" rx="3" fill="#a6b8c9" fill-opacity=".18" stroke="#cad6dc" stroke-width="3"/><path d="M${x-80} ${y-38}h160" stroke="#c4aef0" stroke-width="2"/></g>
+      <g class="real-mask"><rect x="${x-103}" y="${y-57}" width="206" height="35" rx="3" fill="#a6b8c9" fill-opacity=".18" stroke="#cfd1d7" stroke-width="3"/><path d="M${x-80} ${y-38}h160" stroke="#c4aef0" stroke-width="2"/></g>
       <path class="real-optic" d="M${x-50} ${y-90}L${x} ${y}l50-90" stroke="#f0a19e" stroke-width="2" fill="none"/>
       <g class="real-probe"><path d="M${x-62} ${y-64}l24 54m100-54l-24 54" stroke="#d0b670" stroke-width="5"/><circle cx="${x-38}" cy="${y-10}" r="3" fill="#f9df9f"/><circle cx="${x+38}" cy="${y-10}" r="3" fill="#f9df9f"/></g>
-      <path class="real-stage-slide" d="M840 ${y+45}h145" stroke="#afbdc5" stroke-width="11"/>
+      <path class="real-stage-slide" d="M840 ${y+45}h145" stroke="#b5b8bf" stroke-width="11"/>
       <ellipse class="real-glow" cx="${x}" cy="${y-35}" rx="150" ry="85" fill="#bca6dc"/>
     </g>
-    <g class="real-transfer"><path d="M967 757h225" stroke="#a6b1b8" stroke-width="8"/><ellipse cx="1125" cy="747" rx="96" ry="16" fill="url(#real-wafer)" stroke="#dae2eb" stroke-width="2"/><path d="M1055 746h135" stroke="#b4a9c5" stroke-width="3"/></g>
-    <circle class="real-touch" cx="609" cy="503" r="22" fill="none" stroke="#adf3ed" stroke-width="4"/>
-    <ellipse class="real-lamp" cx="1370" cy="133" rx="20" ry="27" fill="#80f1c0"/>
+    <g class="real-transfer"><path d="M967 757h225" stroke="#abadb3" stroke-width="8"/><ellipse cx="1125" cy="747" rx="96" ry="16" fill="url(#real-wafer)" stroke="#dae2eb" stroke-width="2"/><path d="M1055 746h135" stroke="#b4a9c5" stroke-width="3"/></g>
+    <circle class="real-touch" cx="609" cy="503" r="22" fill="none" stroke="#bbbee5" stroke-width="4"/>
+    <ellipse class="real-lamp" cx="1370" cy="133" rx="20" ry="27" fill="#999dd8"/>
   </svg>`;
 }
 export function machineIllustration(e,state,flow,options={}){
