@@ -15,19 +15,24 @@ function meetingCard(m){
   <div class="opinions">${m.opinions.map(o=>`<div class="opinion conf-${o.confidence}"><strong>${esc(ROLE_LABELS[o.role])}</strong><span class="conf">${CONF[o.confidence]}</span><p>${esc(o.hypothesis)}</p><p class="next">다음 확인: ${esc(o.next)}</p><p class="basis">근거: ${o.basis.length?o.basis.map(esc).join(', '):'없음'}${o.inventedBasis?.length?` · <span class="warn">존재하지 않는 증거 인용 제거: ${o.inventedBasis.map(esc).join(', ')}</span>`:''}</p></div>`).join('')}</div>
   ${m.summary?`<p class="summary">${esc(m.summary)}</p>`:''}</div>`;
 }
+// AI 키 설정 (긴급 회의 패널과 시작 화면 설정에서 함께 씀)
+export function aiSettings(open=!hasKey()){
+  const p=provider(),key=hasKey();
+  return `<details class="model-note" ${open?'open':''}><summary>AI 설정 (내 API 키)</summary>
+  <p><strong>Gemini 무료 등급</strong>: Google AI Studio(aistudio.google.com)에서 API 키를 만드세요. 결제 계정을 연결하지 않으면 과금되지 않아요. 무료 등급 입력은 Google 제품 개선에 쓰일 수 있으니 개인정보는 넣지 마세요(게임은 가상 측정값만 보내요).</p>
+  <p>키는 이 브라우저에만 저장되고 GitHub·게임 저장 데이터에는 들어가지 않아요. 공용 PC에서는 쓰지 마세요.</p>
+  <form id="advisor-settings"><label>AI 제공사<select name="provider">${['gemini','claude'].map(k=>`<option value="${k}" ${k===p?'selected':''}>${LABEL[k]}</option>`).join('')}</select></label>
+  <label>API 키<input name="key" type="password" autocomplete="off" placeholder="${key?'저장됨 · 바꾸려면 새로 입력':p==='gemini'?'AI Studio에서 만든 키':'sk-ant-...'}"></label>
+  <label>모델<input name="model" list="model-options" value="${esc(modelOf(p))}"><datalist id="model-options"></datalist></label>
+  <div class="tool-actions"><button class="secondary">저장</button>${p==='gemini'?'<button type="button" id="list-models" class="secondary">모델 목록 불러오기</button>':''}<button type="button" id="advisor-clear" class="secondary">키 삭제</button></div><p id="settings-status" class="muted" role="status"></p></form></details>`;
+}
 export function advisorSection(state){
   const inc=state.incident,meetings=inc.meetings??[],p=provider(),key=hasKey();
   if(inc.mode==='no-ai')return `<section class="advisor"><h4>긴급 부서 회의</h4><p class="muted">이번 퀘스트는 실험 조건 "AI 회의 없이 혼자 해결"이라 회의를 쓰지 않아요.</p></section>`;
   return `<section class="advisor"><h4>긴급 부서 회의</h4><p class="muted">PE·EE·계측 엔지니어${state.campaign?'와 QA·생산관리':''}가 지금까지 확인한 증거${state.campaign?'와 운영 원장(남은 시간·예산·비용)':''}만 보고 의견을 내요. 비용·품질·생산 결과는 게임이 계산하고 AI는 만들지 않아요. 숨은 원인은 모르고, 판정은 내가 해요. 회의 1회 ${A.meetingMinutes}분.</p>
   <form id="meeting-form"><label>질문 (선택)<input name="question" maxlength="${A.maxTextLength}" placeholder="예: 기준 시료가 정상이면 다음엔 뭘 봐야 해?"></label><div class="tool-actions"><button class="primary" name="mode" value="ai" ${key?'':'disabled'}>AI 회의 소집 · ${LABEL[p]}</button><button class="secondary" name="mode" value="rules">규칙 기반 회의</button></div><p id="meeting-status" class="muted" role="status">${key?`모델: ${esc(modelOf(p))}`:'AI 회의를 쓰려면 아래 설정에서 API 키를 입력하세요.'}</p></form>
   ${meetings.slice().reverse().map(meetingCard).join('')}
-  <details class="model-note" ${key?'':'open'}><summary>AI 설정 (내 API 키)</summary>
-  <p><strong>Gemini 무료 등급</strong>: Google AI Studio(aistudio.google.com)에서 API 키를 만드세요. 결제 계정을 연결하지 않으면 과금되지 않아요. 무료 등급 입력은 Google 제품 개선에 쓰일 수 있으니 개인정보는 넣지 마세요(게임은 가상 측정값만 보내요).</p>
-  <p>키는 이 브라우저에만 저장되고 GitHub·게임 저장 데이터에는 들어가지 않아요. 공용 PC에서는 쓰지 마세요.</p>
-  <form id="advisor-settings"><label>AI 제공사<select name="provider">${['gemini','claude'].map(k=>`<option value="${k}" ${k===p?'selected':''}>${LABEL[k]}</option>`).join('')}</select></label>
-  <label>API 키<input name="key" type="password" autocomplete="off" placeholder="${key?'저장됨 · 바꾸려면 새로 입력':p==='gemini'?'AI Studio에서 만든 키':'sk-ant-...'}"></label>
-  <label>모델<input name="model" list="model-options" value="${esc(modelOf(p))}"><datalist id="model-options"></datalist></label>
-  <div class="tool-actions"><button class="secondary">저장</button>${p==='gemini'?'<button type="button" id="list-models" class="secondary">모델 목록 불러오기</button>':''}<button type="button" id="advisor-clear" class="secondary">키 삭제</button></div><p id="settings-status" class="muted" role="status"></p></form></details></section>`;
+  ${aiSettings(!key)}</section>`;
 }
 export function meetingSummary(state){
   const ms=state.incident?.meetings??[];if(!ms.length)return '';
@@ -45,6 +50,10 @@ export function bindAdvisor(content,{global,getState,rerender,flow=null}){
       global({type:'incident-meeting',source:'ai',model:`${p}:${model}`,question,...m});}
     catch(err){global({type:'incident-meeting',source:'rules',question,fallbackReason:err.message,...ruleBasedMeeting(packet)});}
   });
+  bindAiSettings(content,rerender);
+}
+
+export function bindAiSettings(content,rerender){
   const settings=content.querySelector('#advisor-settings'),sstatus=content.querySelector('#settings-status');
   settings?.querySelector('select[name=provider]')?.addEventListener('change',e=>{write(S.provider,e.target.value);rerender();});
   settings?.addEventListener('submit',e=>{e.preventDefault();const d=new FormData(settings),p=d.get('provider'),k=String(d.get('key')||'').trim(),m=String(d.get('model')||'').trim();
