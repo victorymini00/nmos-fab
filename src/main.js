@@ -21,7 +21,9 @@ import {equipmentStatuses} from './systems/equipmentStatus.js';
 import {overviewPanel,overviewState,STATUS_TEXT} from './ui/worldOverview.js';
 import {machineIllustration,bindMachineIllustration} from './ui/machineIllustration.js';
 import {opsView,opsHud,bindOps,maintenanceSection,campaignStartSection} from './ui/opsPanel.js';
+import {mountStartScreen,mountModeBadge} from './ui/startScreen.js';
 import './ui/styles.css';
+import './ui/startScreen.css';
 
 const root=document.querySelector('#app');
 const persistence=createPersistence(()=>window.localStorage,flow);
@@ -100,7 +102,7 @@ function renderView(effect=null){
     ui.content.querySelector('#open-ops')?.addEventListener('click',()=>open('ops'));
     bindOps(ui.content,{global,act:()=>{},newCampaignLot});
     ui.content.querySelector('#new-lot')?.addEventListener('click',()=>{
-      state=createLot();ui.saved(persistence.reset());world?.reset();refresh();renderView();ui.message('새 Lot을 시작합니다. 이전 Lot 기록을 초기화했습니다.');
+      freshLot(state.mode);world?.reset();refresh();renderView();ui.message('새 Lot을 시작합니다. 이전 Lot 기록을 초기화했습니다.');
     });
   }else{
     ui.show('현재 웨이퍼 단면','WAFER CROSS SECTION');ui.content.innerHTML=crossSection(state,flow);
@@ -120,23 +122,47 @@ function global(action){
   try{const at=new Date().toISOString();state=applyAction(state,flow,action,at);ui.saved(persistence.record(action,at));logExperiment();refresh();renderView();}
   catch(error){const el=ui.content.querySelector('#action-error');if(el)el.textContent=error.message;else ui.message(error.message);}
 }
+// 새 Lot. 모드가 있으면 첫 이벤트로 기록해 저장·재생 때도 같은 모드가 됩니다.
+function freshLot(mode){
+  state=createLot();ui.saved(persistence.reset());
+  if(mode){const at=new Date().toISOString(),action={type:'set-mode',mode};state=applyAction(state,flow,action,at);ui.saved(persistence.record(action,at));}
+  badge?.refresh();
+}
 function newIncidentLot(options={}){
-  state=createLot();ui.saved(persistence.reset());world?.reset();global({type:'start-incident',...options});
+  freshLot(state.mode);world?.reset();global({type:'start-incident',...options});
   ui.message('돌발 상황 퀘스트를 시작했어요. 평소처럼 공정을 진행하세요.');
 }
 // 퀘스트 평가가 확정되면 실험 기록에 한 번만 추가(001은 판정 시, 002는 검증 완료 시)
 // 캠페인 Lot: 첫 작업 전에 주문을 접수(새 Lot). 주문의 돌발 상황은 숨은 원인으로 함께 시작됨.
 function newCampaignLot(orderId){
-  state=createLot();ui.saved(persistence.reset());world?.reset();global({type:'start-campaign',orderId});
+  freshLot(state.mode);world?.reset();global({type:'start-campaign',orderId});
   ui.message(`주문 ${orderId}를 접수했어요. 기한·예산은 운영 패널(O)에서 확인하세요.`);
 }
 function logExperiment(){if(state.campaign)return;const row=experimentRow(state);if(row&&(state.incident.id!=='INCIDENT-002'||state.incident.phase==='closed'))appendExperimentLog(row);}
 function interact(){if(ui.isOpen||world?.mode!=='engineer'||world.transitioning)return;const e=world?.getNearby();if(e)open('equipment',e);}
-try{
-  world=createWorld(ui.container,layout,{onNearby:e=>ui.nearby(e),onFrame:s=>ui.update(s),onMessage:t=>ui.message(t),onSelect:selectEquipment});
-  refresh();ui.saved(persistence.save());if(loaded.notice)ui.message(loaded.notice);
-  window.addEventListener('keydown',e=>{
-    if(e.repeat||e.target.matches('input,select,textarea')||ui.isOpen)return;
-    if(e.code==='KeyV')toggleMode();if(e.code==='KeyE')interact();if(e.code==='KeyR')open('runsheet');if(e.code==='KeyC')open('section');if(e.code==='KeyL')open('lab');if(e.code==='KeyO')open('ops');
-  });
-}catch(error){console.error(error);const el=document.createElement('div');el.className='fatal';el.textContent='3D 화면을 시작하지 못했습니다. WebGL 2 지원과 브라우저 하드웨어 가속을 확인해 주세요.';root.append(el);}
+// 3D 화면은 시작 화면에서 고른 뒤에 만듭니다(그래픽 품질 설정을 바로 반영).
+let badge=null;
+function startWorld(){
+  if(world)return true;
+  try{
+    world=createWorld(ui.container,layout,{onNearby:e=>ui.nearby(e),onFrame:s=>ui.update(s),onMessage:t=>ui.message(t),onSelect:selectEquipment});
+    refresh();ui.saved(persistence.save());if(loaded.notice)ui.message(loaded.notice);
+    window.addEventListener('keydown',e=>{
+      if(e.repeat||e.target.matches('input,select,textarea')||ui.isOpen||startScreen.isOpen)return;
+      if(e.code==='KeyV')toggleMode();if(e.code==='KeyE')interact();if(e.code==='KeyR')open('runsheet');if(e.code==='KeyC')open('section');if(e.code==='KeyL')open('lab');if(e.code==='KeyO')open('ops');
+    });
+    return true;
+  }catch(error){console.error(error);const el=document.createElement('div');el.className='fatal';el.textContent='3D 화면을 시작하지 못했습니다. WebGL 2 지원과 브라우저 하드웨어 가속을 확인해 주세요.';root.append(el);return false;}
+}
+function enterGame(){
+  if(!startWorld())return;
+  world.setPaused(false);
+  if(!badge)badge=mountModeBadge(root,{getState:()=>state,onMenu:()=>{if(ui.isOpen)return;world?.setPaused(true);startScreen.show();}});
+  badge.refresh();
+}
+const startScreen=mountStartScreen(root,{getState:()=>state,flow,handlers:{
+  onResume:()=>enterGame(),
+  onStartMode:mode=>{freshLot(mode);world?.reset();enterGame();refresh();ui.message('새 Lot을 시작합니다. Runsheet(R)에서 할 일을 확인하세요.');},
+  onLab:()=>{enterGame();open('lab');}
+}});
+startScreen.show();
